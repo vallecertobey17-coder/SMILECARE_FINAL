@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { Calendar, FileText, HeartPulse } from 'lucide-react'
 import { useStore } from '../../lib/store'
 import { useResident } from './context'
 import { Icon } from '../../components/Icon'
@@ -46,11 +47,39 @@ export default function RHome() {
     <div className="page rpage">
       <div className="page-head">
         <div>
-          <div className="eyebrow">{d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div>
-          <h1 className="rtitle">
-            {filipinoGreeting(d)}, {first}!
-          </h1>
+          <div className="greet-sub">
+            {filipinoGreeting(d)} • {d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+          </div>
+          <h1 className="greet-title">Hey, {first} 👋</h1>
           <p>Manage your information and digital health card.</p>
+        </div>
+      </div>
+
+      <div className="stat-strip">
+        <div>
+          <i><Calendar size={18} /></i>
+          <div>
+            <small>Next visit</small>
+            <b>
+              {(nextAppt || nextVisit)
+                ? new Date((nextAppt?.date ?? nextVisit!.date) + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+                : 'None'}
+            </b>
+          </div>
+        </div>
+        <div>
+          <i><FileText size={18} /></i>
+          <div>
+            <small>Health records</small>
+            <b>{history.length} total</b>
+          </div>
+        </div>
+        <div>
+          <i><HeartPulse size={18} /></i>
+          <div>
+            <small>Last BP</small>
+            <b>{lastBp?.bp ? `${lastBp.bp}` : 'No record'}</b>
+          </div>
         </div>
       </div>
 

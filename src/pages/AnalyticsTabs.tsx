@@ -59,7 +59,7 @@ export function HealthMap() {
                   const a = v / max(c.key)
                   const alert = (c.key === 'highBp' || c.key === 'highSugar') && v > 0
                   return (
-                    <td key={c.key} className="heat-cell" style={{ background: v ? `rgba(${alert ? '255,102,102' : '0,99,152'}, ${0.08 + a * 0.45})` : undefined }}>
+                    <td key={c.key} className="heat-cell" style={{ background: v ? `rgba(${alert ? '255,102,102' : '47,123,229'}, ${0.08 + a * 0.45})` : undefined }}>
                       {fmtNum(v)}
                     </td>
                   )

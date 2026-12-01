@@ -11,7 +11,7 @@ function serviceStyle(name: string): { color: string; color2: string; icon: Luci
   if (n.includes('dental')) return { color: '#b45309', color2: '#f59e0b', icon: Smile, stream: 'Dental clinic' }
   if (n.includes('vaccin')) return { color: '#7c3aed', color2: '#a78bfa', icon: Syringe, stream: 'Immunization' }
   if (n.includes('maternal') || n.includes('pediatric')) return { color: '#c81e2b', color2: '#ff6b6b', icon: Baby, stream: n.includes('maternal') ? 'OB-GYN & infant center' : 'Pediatrics' }
-  return { color: '#006398', color2: '#2a9fd8', icon: Stethoscope, stream: 'OPD clinical stream' }
+  return { color: '#2f7be5', color2: '#5b9bf0', icon: Stethoscope, stream: 'OPD clinical stream' }
 }
 import { useStore } from '../lib/store'
 import { AppointmentsBoard } from '../components/AppointmentsBoard'
@@ -50,16 +50,16 @@ export default function Dashboard({ go: rawGo, session }: { go: (r: string) => v
     : [...data.services].filter((s) => s.date >= todayIso).sort((a, b) => a.date.localeCompare(b.date))
   ).slice(0, 6)
 
-  const dateLabel = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase()
+  const dateLabel = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
 
   return (
     <div className="page">
       <div className="page-head">
         <div>
-          <div className="eyebrow">{dateLabel}</div>
-          <h1>Operations overview</h1>
+          <div className="greet-sub">{dateLabel} • Operations overview</div>
+          <h1 className="greet-title">Hey, {firstName} 👋</h1>
           <p className="muted">
-            {greeting(now)}, {firstName}. Here's what's happening across SMILECare today.
+            {greeting(now)}. Here's what's happening across SMILECare today.
           </p>
         </div>
         <span className="badge badge-blue lg">{session.role}</span>

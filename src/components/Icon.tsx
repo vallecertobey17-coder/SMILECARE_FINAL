@@ -18,7 +18,6 @@ import add from '../assets/icons/add.svg'
 import statBell from '../assets/icons/stat-bell.svg'
 import statX from '../assets/icons/stat-x.svg'
 import pill from '../assets/icons/pill-mask.png'
-import bellImg from '../assets/icons/bell.svg'
 import r_appointment from '../assets/icons/r-appointment.svg'
 import r_history from '../assets/icons/r-history.svg'
 import r_ask from '../assets/icons/r-ask.svg'
@@ -88,7 +87,9 @@ export function Icon({ name, className = '' }: { name: IconName; className?: str
   )
 }
 
-/** The header bell keeps its original light-blue circle and blue stroke. */
+import { Bell } from 'lucide-react'
+
+/** Header notification bell inside a white circular button. */
 export function BellIcon() {
-  return <img src={bellImg} width={61.9377} height={61.9377} alt="" aria-hidden="true" className="bell-img" />
+  return <Bell size={20} strokeWidth={1.8} aria-hidden="true" />
 }
