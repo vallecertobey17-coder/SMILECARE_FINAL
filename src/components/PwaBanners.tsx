@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Download, RefreshCw, ShieldAlert, X } from 'lucide-react'
+import { Download, PlusSquare, RefreshCw, Share, ShieldAlert, X } from 'lucide-react'
 import { useStore } from '../lib/store'
 
 interface BeforeInstallPromptEvent extends Event {
@@ -34,53 +34,116 @@ export function NetworkSyncPill() {
   )
 }
 
-export function InstallPwaBanner() {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
-  const [dismissed, setDismissed] = useState(() => sessionStorage.getItem('smilecare:pwa-dismissed') === '1')
+/* ---------- Install prompt (Android/desktop Chrome, iPhone Safari, in-app browsers) ---------- */
+
+// Chrome fires `beforeinstallprompt` once, often before any banner is mounted: catch it at load.
+let savedPrompt: BeforeInstallPromptEvent | null = null
+const promptListeners = new Set<() => void>()
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault()
+    savedPrompt = e as BeforeInstallPromptEvent
+    promptListeners.forEach((fn) => fn())
+  })
+  window.addEventListener('appinstalled', () => {
+    savedPrompt = null
+    promptListeners.forEach((fn) => fn())
+  })
+}
+
+type InstallMode = 'prompt' | 'ios' | 'in-app' | null
+
+function detectInstallMode(hasPrompt: boolean): InstallMode {
+  if (typeof window === 'undefined') return null
+  const nav = navigator as Navigator & { standalone?: boolean }
+  const standalone = window.matchMedia?.('(display-mode: standalone)').matches || nav.standalone === true
+  if (standalone) return null
+  const ua = navigator.userAgent || ''
+  // Messenger / Facebook / Instagram / TikTok / LINE / WeChat in-app browsers cannot install apps
+  if (/FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|TikTok|musical_ly|Line\/|MicroMessenger/i.test(ua)) return 'in-app'
+  if (hasPrompt) return 'prompt'
+  const ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)
+  if (ios) return 'ios'
+  return null
+}
+
+const DISMISS_KEY = 'smilecare:pwa-dismissed'
+
+export function InstallPwaBanner({ floating = false }: { floating?: boolean }) {
+  const [, force] = useState(0)
+  const [dismissed, setDismissed] = useState(() => sessionStorage.getItem(DISMISS_KEY) === '1')
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    const handler = (e: Event) => {
-      e.preventDefault()
-      setDeferredPrompt(e as BeforeInstallPromptEvent)
+    const fn = () => force((n) => n + 1)
+    promptListeners.add(fn)
+    return () => {
+      promptListeners.delete(fn)
     }
-    window.addEventListener('beforeinstallprompt', handler)
-    return () => window.removeEventListener('beforeinstallprompt', handler)
   }, [])
 
-  if (!deferredPrompt || dismissed) return null
+  const mode = detectInstallMode(!!savedPrompt)
+  if (!mode || dismissed) return null
+
+  const dismiss = () => {
+    sessionStorage.setItem(DISMISS_KEY, '1')
+    setDismissed(true)
+  }
+
+  const isIos = /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent)
 
   return (
-    <div
-      role="region"
-      aria-label="Install SMILECare App"
-      className="app-banner app-banner-install"
-    >
-      <span style={{ fontSize: 13.5 }}>
-        <b>Install SMILECare App</b> — Quick access to your Taytay QR Health ID, E-Pila alerts, and offline field mode.
+    <div role="region" aria-label="Install SMILECare App" className={`app-banner app-banner-install ${floating ? 'floating' : ''}`}>
+      <span className="install-text">
+        <b>Install SMILECare App</b>
+        {mode === 'prompt' && <> — Quick access to your Taytay QR Health ID, E-Pila alerts, and offline field mode.</>}
+        {mode === 'ios' && (
+          <>
+            {' '}— Tap <Share size={15} className="inline-ic" aria-label="Share" /> <b>Share</b> at the bottom of Safari, then{' '}
+            <PlusSquare size={15} className="inline-ic" aria-hidden /> <b>Add to Home Screen</b>.
+          </>
+        )}
+        {mode === 'in-app' && (
+          <>
+            {' '}— This in-app browser can't install apps. Tap <b>⋯</b> and choose <b>Open in {isIos ? 'Safari' : 'Chrome'}</b>
+            {isIos ? ', then Share → Add to Home Screen.' : ', then tap Install.'}
+          </>
+        )}
       </span>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <button
-          type="button"
-          className="btn sm"
-          style={{ background: '#FFFFFF', color: '#2A9FD8', fontWeight: 700 }}
-          onClick={async () => {
-            await deferredPrompt.prompt()
-            await deferredPrompt.userChoice
-            setDeferredPrompt(null)
-          }}
-        >
-          <Download size={15} /> Install
-        </button>
-        <button
-          type="button"
-          className="icon-btn sm"
-          style={{ color: '#FFFFFF' }}
-          aria-label="Dismiss install banner"
-          onClick={() => {
-            sessionStorage.setItem('smilecare:pwa-dismissed', '1')
-            setDismissed(true)
-          }}
-        >
+      <div className="install-actions">
+        {mode === 'prompt' && (
+          <button
+            type="button"
+            className="btn sm install-btn"
+            onClick={async () => {
+              const p = savedPrompt
+              if (!p) return
+              await p.prompt()
+              await p.userChoice
+              savedPrompt = null
+              force((n) => n + 1)
+            }}
+          >
+            <Download size={15} /> Install
+          </button>
+        )}
+        {mode === 'in-app' && (
+          <button
+            type="button"
+            className="btn sm install-btn"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(window.location.origin + '/')
+                setCopied(true)
+              } catch {
+                setCopied(false)
+              }
+            }}
+          >
+            {copied ? 'Link copied' : 'Copy link'}
+          </button>
+        )}
+        <button type="button" className="icon-btn sm install-close" aria-label="Dismiss install banner" onClick={dismiss}>
           <X size={16} />
         </button>
       </div>

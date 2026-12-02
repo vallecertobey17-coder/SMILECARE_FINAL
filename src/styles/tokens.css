@@ -1427,3 +1427,45 @@ textarea {
 
 /* Splash: gentle note while a sleeping server wakes up */
 .splash-slow { margin: 4px 0 0; color: var(--muted); font-size: 13px; animation: splash-fade .4s ease both; }
+
+/* Password show/hide: always vertically centred in the field, whatever its height */
+.pw { position: relative; display: block; }
+.pw input { padding-right: 52px !important; }
+.pw .icon-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  display: inline-grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.pw .icon-btn:hover { color: #1988C4; background: var(--blue-50); }
+
+/* ---------- Install banner (all platforms) ---------- */
+.app-banner-install .install-text { flex: 1 1 320px; font-size: 13.5px; line-height: 1.5; min-width: 0; }
+.app-banner-install .install-text b { font-weight: 700; }
+.app-banner-install .inline-ic { display: inline-block; vertical-align: -2px; }
+.app-banner-install .install-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.app-banner-install .install-btn { background: #FFFFFF !important; color: #1988C4 !important; font-weight: 700; border: 0 !important; }
+.app-banner-install .install-close { color: #FFFFFF; background: transparent; border: 0; }
+.app-banner-install .install-close:hover { background: rgba(255, 255, 255, 0.18); }
+.app-banner.floating {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 900;
+  width: min(640px, calc(100vw - 24px));
+  margin: 0;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  animation: install-up 0.3s ease-out both;
+}
+@keyframes install-up { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }

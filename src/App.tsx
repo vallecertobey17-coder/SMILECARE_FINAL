@@ -34,6 +34,7 @@ import RHelp from './pages/resident/RHelp'
 import RSettings from './pages/resident/RSettings'
 import Display from './pages/Display'
 import { Splash, endSplash, startSplash } from './components/Splash'
+import { InstallPwaBanner } from './components/PwaBanners'
 import { AskBubble } from './pages/resident/AskBubble'
 
 const STAFF_NAV: (NavItem & { perm: Permission })[] = [
@@ -158,6 +159,7 @@ function Router() {
   if (!session) {
     if (route === 'login' || route === 'register' || STAFF_ROUTES.has(route) || RESIDENT_ROUTES.has(route)) {
       return (
+        <>
         <Login
           initialMode={route === 'register' ? 'register' : 'login'}
           onBack={() => go('home')}
@@ -172,9 +174,16 @@ function Router() {
             }
           }}
         />
+        <InstallPwaBanner floating />
+        </>
       )
     }
-    return <Home onLogin={(mode) => go(mode === 'register' ? 'register' : 'login')} />
+    return (
+      <>
+        <Home onLogin={(mode) => go(mode === 'register' ? 'register' : 'login')} />
+        <InstallPwaBanner floating />
+      </>
+    )
   }
 
   if (session.kind === 'resident') {
