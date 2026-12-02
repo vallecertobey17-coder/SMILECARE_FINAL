@@ -180,7 +180,7 @@ export function Layout({
           <NetworkSyncPill />
 
           <div className="header-right">
-            <NotificationCenter onNavigate={go} />
+            <NotificationCenter onNavigate={go} settingsRoute={profileMenu?.find((m) => m.label === 'Settings')?.id} />
 
             <div className="profile-wrap" ref={profileRef}>
               <button

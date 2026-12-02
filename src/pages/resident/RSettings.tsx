@@ -1,45 +1,13 @@
-import { useEffect, useState } from 'react'
 import { Bell, LifeBuoy, LogOut, RefreshCw, Smartphone, UserRound } from 'lucide-react'
 import { useStore } from '../../lib/store'
-import { subscribeToWebPush, unsubscribeFromWebPush } from '../../lib/auth'
-import { PageHead, useToast } from '../../components/ui'
+import { PageHead } from '../../components/ui'
+import { PushSetting } from '../../components/PushSetting'
 import { useResident } from './context'
 
 export default function RSettings() {
   const { resident, session, go, onLogout } = useResident()
   const { online, pending, syncing, syncOutboxNow } = useStore()
-  const toast = useToast()
-  const pushSupported = typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window
-  const [pushOn, setPushOn] = useState(false)
-  const [busy, setBusy] = useState(false)
   const installed = typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches
-
-  useEffect(() => {
-    if (!pushSupported) return
-    navigator.serviceWorker.ready
-      .then((reg) => reg.pushManager.getSubscription())
-      .then((sub) => setPushOn(Boolean(sub)))
-      .catch(() => undefined)
-  }, [pushSupported])
-
-  async function togglePush() {
-    setBusy(true)
-    try {
-      if (pushOn) {
-        await unsubscribeFromWebPush()
-        setPushOn(false)
-        toast('Notifications turned off on this device')
-      } else {
-        const ok = await subscribeToWebPush()
-        setPushOn(ok)
-        toast(ok ? 'Notifications turned on' : 'Notification permission was not granted', ok ? 'ok' : 'err')
-      }
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not change notification settings', 'err')
-    } finally {
-      setBusy(false)
-    }
-  }
 
   return (
     <>
@@ -58,24 +26,13 @@ export default function RSettings() {
 
         <section className="card">
           <div className="card-head"><h3><Bell size={18} /> Notifications</h3></div>
-          <div className="info-row">
-            <span>
-              <b className="block-left">E-Pila &amp; schedule alerts</b>
-              <small className="muted">Get a phone notification when your queue number is near or a visit changes.</small>
-            </span>
-            {pushSupported ? (
-              <button className={`btn sm ${pushOn ? 'btn-outline' : 'btn-primary'}`} disabled={busy} onClick={togglePush}>
-                {busy ? 'Please wait…' : pushOn ? 'Turn off' : 'Turn on'}
-              </button>
-            ) : (
-              <small className="muted">Not supported in this browser</small>
-            )}
-          </div>
+          <PushSetting description="Get an alert on this phone when your E-Pila number is near or a Rolling Botika visit changes." />
         </section>
 
         <section className="card">
           <div className="card-head"><h3><Smartphone size={18} /> App &amp; sync</h3></div>
           <div className="info-row"><span className="muted">Installed as app</span><b>{installed ? 'Yes' : 'No — use the Install banner'}</b></div>
+          <div className="info-row"><span className="muted">App version</span><b className="mono">{__APP_BUILD__}</b></div>
           <div className="info-row"><span className="muted">Connection</span><b>{online ? 'Online' : 'Offline'}</b></div>
           <div className="info-row">
             <span className="muted">Waiting to sync</span>

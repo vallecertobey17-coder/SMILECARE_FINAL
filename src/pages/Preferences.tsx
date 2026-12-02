@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Save, Database, LogOut, DatabaseBackup, Upload, History, WifiOff } from 'lucide-react'
+import { Bell, Save, Database, LogOut, DatabaseBackup, Upload, History, WifiOff } from 'lucide-react'
+import { PushSetting } from '../components/PushSetting'
 import { useStore } from '../lib/store'
 import { can, normEmail, updateSession, type Session } from '../lib/auth'
 import { Field, PageHead, useToast, Confirm } from '../components/ui'
@@ -105,9 +106,15 @@ export default function Preferences({ session, onSession, onLogout }: { session:
         </section>
 
         <section className="card">
+          <div className="card-head"><h3><Bell size={18} /> Notifications</h3></div>
+          <PushSetting description="Get stock, expiry, E-Pila and MHO alerts on this device, even when SMILECare is closed." />
+        </section>
+
+        <section className="card">
           <div className="card-head"><h3><Database size={18} /> Data &amp; sync</h3></div>
           <div className="stack">
             <div className="info-row"><span className="muted">Storage</span><b>{backend === 'shared' ? 'Central SMILECare database (live)' : backend === 'local' ? 'This browser only (demo mode)' : 'Connecting…'}</b></div>
+            <div className="info-row"><span className="muted">App version</span><b className="mono">{__APP_BUILD__}</b></div>
             <div className="info-row"><span className="muted">Connection</span><b>{online ? 'Online' : 'Offline'}{pending ? ` • ${pending} change${pending > 1 ? 's' : ''} waiting to sync` : ''}</b></div>
             <div className="info-row"><span className="muted">Access</span><b>{readOnly ? 'View only' : 'Can edit'}</b></div>
             <div className="info-row"><span className="muted">Records</span><b>{counts}</b></div>

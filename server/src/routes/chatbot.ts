@@ -5,6 +5,51 @@ import { CONFIG } from '../config.js'
 import { queryRows } from '../db.js'
 import { requireAuth } from '../middleware/auth.js'
 
+/* ---------- Plain-language formatting for resident-facing replies ---------- */
+function friendlyTime(t: unknown): string {
+  const m = String(t ?? '').match(/^(\d{1,2}):(\d{2})/)
+  if (!m) return String(t ?? '')
+  const h = Number(m[1])
+  return `${((h + 11) % 12) + 1}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`
+}
+function friendlyHours(range: string): string {
+  const parts = range.split(/\s*[-–]\s*/)
+  return parts.length === 2 ? `${friendlyTime(parts[0])} – ${friendlyTime(parts[1])}` : range
+}
+function friendlyDate(d: unknown): string {
+  const iso = String(d ?? '').slice(0, 10)
+  const date = new Date(`${iso}T00:00:00+08:00`)
+  if (Number.isNaN(date.getTime())) return iso
+  const today = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Manila' }))
+  const fmt = (x: Date) => x.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' })
+  const tomorrow = new Date(today.getTime() + 86400000)
+  if (iso === fmt(today)) return 'Today'
+  if (iso === fmt(tomorrow)) return 'Tomorrow'
+  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' })
+}
+function friendlyStatus(status: string): string {
+  switch (status.toUpperCase()) {
+    case 'IN_PROGRESS':
+    case 'ONGOING':
+      return 'serving now'
+    case 'OPEN':
+      return 'open'
+    case 'ON_BREAK':
+      return 'on a short break'
+    case 'FULL':
+      return 'queue full for today'
+    default:
+      return status.toLowerCase().replace(/_/g, ' ')
+  }
+}
+/** "San Juan Covered Court" + "San Juan" → "San Juan Covered Court, Brgy. San Juan" (without repeating it). */
+function placeWithBarangay(location: unknown, barangay: unknown): string {
+  const loc = String(location ?? '').trim()
+  const brgy = String(barangay ?? '').trim()
+  if (!brgy || new RegExp(`brgy\\.?\\s*${brgy.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i').test(loc)) return loc
+  return `${loc}, Brgy. ${brgy}`
+}
+
 export const chatbotRouter = Router()
 
 const SYSTEM_PROMPT = `You are the Smile Health Assistant for SMILECare, the official Rolling Botika Mobile Health Information System of the Municipal Health Office (MHO) of Taytay, Rizal ("Serbisyong May Ngiti!").
@@ -127,13 +172,21 @@ chatbotRouter.post('/message', requireAuth, async (req, res) => {
         : `**${matchedMed.generic_name} ${matchedMed.strength}** is currently **out of unexpired stock** at the dispensary. Please check the **Schedule** tab for upcoming restocks or consult a Municipal Health Office physician for guidance.`
   } else if (/schedule|saan|kailan|where|when|barangay|botika|stop/i.test(lower)) {
     const activeTxt = units.length
-      ? units.map((u) => `• **${u.name}** — ${u.location}, Brgy. ${u.barangay} (${u.operating_hours}, Status: ${u.status})`).join('\n')
-      : '• Check the Schedule page for active stops.'
+      ? units
+          .map((u) => {
+            const status = friendlyStatus(String(u.status))
+            const serving = u.now_serving_number ? ` · ticket **${u.now_serving_number}** being served` : ''
+            return `• **${u.name}** — ${placeWithBarangay(u.location, u.barangay)}\n  ${friendlyHours(String(u.operating_hours || ''))} · ${status}${serving}`
+          })
+          .join('\n')
+      : '• No stops are open right now. Check the **Schedule** page for the next visit.'
+    const todayManila = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' })
     const nextTxt = schedules
+      .filter((s) => String(s.schedule_date).slice(0, 10) >= todayManila)
       .slice(0, 3)
-      .map((s) => `• **${s.schedule_date}** (${s.start_time}–${s.end_time}): ${s.name} at ${s.location}, Brgy. ${s.barangay}`)
+      .map((s) => `• **${friendlyDate(s.schedule_date)}**, ${friendlyTime(s.start_time)}–${friendlyTime(s.end_time)}\n  ${s.name} at ${placeWithBarangay(s.location, s.barangay)}`)
       .join('\n')
-    reply = `Here are the latest **Taytay Rolling Botika** deployments:\n\n**Active Today:**\n${activeTxt}\n\n**Upcoming Visits:**\n${nextTxt || '• Additional barangay stops are being finalized by the MHO.'}`
+    reply = `Here's where the **Rolling Botika** is.\n\n**Open today**\n${activeTxt}\n\n**Coming up**\n${nextTxt || '• More barangay stops will be posted soon.'}\n\nTap **Schedule** to see them on the map.`
   } else if (/pila|queue|ticket|book|appointment/i.test(lower)) {
     reply =
       'You can join the digital queue or book a visit under **Appointment & E-Pila**:\n1. Ensure your Taytay Resident account is **Verified**.\n2. Choose your Rolling Botika unit or scheduled primary-care service.\n3. Receive your live E-Pila ticket (`A-###` or Priority `P-###` for Seniors, PWDs, and Pregnant residents) with automatic push notifications as your turn approaches.'

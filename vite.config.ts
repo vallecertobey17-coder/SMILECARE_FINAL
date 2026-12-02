@@ -2,7 +2,12 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// Version stamp shown in Settings so testers can confirm which deploy they are on
+const BUILD_ID = `${(process.env.RENDER_GIT_COMMIT || process.env.GITHUB_SHA || 'local').slice(0, 7)} · ${new Date()
+  .toLocaleString('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`
+
 export default defineConfig({
+  define: { __APP_BUILD__: JSON.stringify(BUILD_ID) },
   plugins: [
     react(),
     VitePWA({

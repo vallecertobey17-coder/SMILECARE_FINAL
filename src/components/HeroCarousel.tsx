@@ -124,10 +124,12 @@ export function HeroCarousel({
       }}
     >
       <div className="hero-slide-content">
-        <span className="hero-badge">{current.badge}</span>
-        <h2>{current.title}</h2>
-        <p>{current.description}</p>
-        <div style={{ marginTop: 6 }}>
+        <div className="hero-text">
+          <span className="hero-badge">{current.badge}</span>
+          <h2>{current.title}</h2>
+          <p>{current.description}</p>
+        </div>
+        <div className="hero-cta">
           <button
             type="button"
             className="btn sm"
@@ -138,7 +140,6 @@ export function HeroCarousel({
           </button>
         </div>
       </div>
-
       <div className="hero-controls">
         <div className="hero-dots" role="tablist" aria-label="Slides">
           {slides.map((s, idx) => (

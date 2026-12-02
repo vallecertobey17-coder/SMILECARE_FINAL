@@ -5,6 +5,7 @@ import { useStore } from '../../lib/store'
 import { useResident } from './context'
 import { fmtDate, fmtTime, isoDate } from '../../lib/utils'
 import { NON_DIAGNOSTIC_DISCLAIMER } from '../../config'
+import { ChatText } from '../../components/ChatText'
 
 type Msg = { role: 'user' | 'assistant'; content: string }
 const CHIPS = [
@@ -114,8 +115,14 @@ export default function AskSmile({
 
       <div className="chat-body" aria-live="polite">
         {msgs.map((m, i) => (
-          <div key={i} className={`bubble ${m.role}`} style={{ whiteSpace: 'pre-wrap' }}>
-            {m.content || <span className="typing">Checking Taytay MHO records…</span>}
+          <div key={i} className={`bubble ${m.role}`} style={m.role === 'user' ? { whiteSpace: 'pre-wrap' } : undefined}>
+            {!m.content ? (
+              <span className="typing">Checking Taytay MHO records…</span>
+            ) : m.role === 'assistant' ? (
+              <ChatText text={m.content} />
+            ) : (
+              m.content
+            )}
           </div>
         ))}
         <div ref={endRef} />

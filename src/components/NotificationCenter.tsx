@@ -1,19 +1,27 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Bell, BellRing, CheckCheck } from 'lucide-react'
+import { Bell, CheckCheck, Settings } from 'lucide-react'
 import { apiRequest } from '../lib/api'
-import { subscribeToWebPush, unsubscribeFromWebPush } from '../lib/auth'
 import type { NotificationRecord } from '../lib/types'
 import { fmtDate } from '../lib/utils'
-import { useToast } from './ui'
 
-export function NotificationCenter({ onNavigate }: { onNavigate: (route: string) => void }) {
-  const toast = useToast()
+const CATEGORY_LABEL: Record<string, string> = {
+  NEAR_EXPIRY: 'Expiring soon',
+  LOW_STOCK: 'Low stock',
+  STOCK_MOVEMENT: 'Stock update',
+  EPILA_QUEUE: 'E-Pila',
+  ANNOUNCEMENT: 'Announcement',
+  APPOINTMENT: 'Appointment',
+  VERIFICATION: 'Account',
+  SYSTEM: 'System',
+}
+const categoryLabel = (c: string) =>
+  CATEGORY_LABEL[c] ?? c.toLowerCase().replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase())
+
+export function NotificationCenter({ onNavigate, settingsRoute }: { onNavigate: (route: string) => void; settingsRoute?: string }) {
   const [open, setOpen] = useState(false)
   const [items, setItems] = useState<NotificationRecord[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [filterCat, setFilterCat] = useState('')
-  const [pushEnabled, setPushEnabled] = useState(false)
-  const [busyPush, setBusyPush] = useState(false)
 
   const loadNotifications = useCallback(async () => {
     try {
@@ -34,15 +42,6 @@ export function NotificationCenter({ onNavigate }: { onNavigate: (route: string)
     return () => clearInterval(timer)
   }, [loadNotifications])
 
-  useEffect(() => {
-    if ('serviceWorker' in navigator && 'PushManager' in window) {
-      navigator.serviceWorker.ready
-        .then((reg) => reg.pushManager.getSubscription())
-        .then((sub) => setPushEnabled(Boolean(sub)))
-        .catch(() => undefined)
-    }
-  }, [])
-
   async function markAllRead() {
     await apiRequest('/notifications/read-all', { method: 'PATCH' }).catch(() => undefined)
     setItems((prev) => prev.map((x) => ({ ...x, is_read: 1 })))
@@ -59,25 +58,6 @@ export function NotificationCenter({ onNavigate }: { onNavigate: (route: string)
     if (n.action_url) {
       const hashRoute = n.action_url.replace(/^\/?#?/, '')
       if (hashRoute) onNavigate(hashRoute)
-    }
-  }
-
-  async function togglePush() {
-    setBusyPush(true)
-    try {
-      if (pushEnabled) {
-        await unsubscribeFromWebPush()
-        setPushEnabled(false)
-        toast('Web Push notifications paused on this device')
-      } else {
-        const ok = await subscribeToWebPush()
-        setPushEnabled(ok)
-        toast(ok ? 'Real-time Web Push notifications enabled!' : 'Browser notification permission was not granted', ok ? 'ok' : 'err')
-      }
-    } catch (e: unknown) {
-      toast(e instanceof Error ? e.message : 'Unable to configure Web Push', 'err')
-    } finally {
-      setBusyPush(false)
     }
   }
 
@@ -107,15 +87,6 @@ export function NotificationCenter({ onNavigate }: { onNavigate: (route: string)
                   <CheckCheck size={14} style={{ verticalAlign: 'middle' }} /> Mark all read
                 </button>
               )}
-            </div>
-
-            <div style={{ padding: '8px 14px', borderBottom: '1px solid var(--border-slate)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, background: '#F8FAFC' }}>
-              <span className="small muted">
-                <BellRing size={13} style={{ verticalAlign: 'middle' }} /> OS Web Push Alerts
-              </span>
-              <button type="button" className={`btn ${pushEnabled ? 'btn-ghost' : 'btn-primary'} sm`} disabled={busyPush} onClick={togglePush}>
-                {pushEnabled ? 'Enabled (Turn Off)' : 'Enable Push'}
-              </button>
             </div>
 
             <div style={{ padding: '6px 12px', display: 'flex', gap: 6, overflowX: 'auto', borderBottom: '1px solid var(--border-slate)' }}>
@@ -154,12 +125,24 @@ export function NotificationCenter({ onNavigate }: { onNavigate: (route: string)
                     </div>
                     <small style={{ display: 'block', marginTop: 2 }}>{n.body}</small>
                     <small className="muted" style={{ fontSize: 11 }}>
-                      {n.category} • {fmtDate(n.created_at)}
+                      {categoryLabel(String(n.category))} • {fmtDate(n.created_at)}
                     </small>
                   </span>
                 </button>
               ))}
             </div>
+            {settingsRoute && (
+              <button
+                type="button"
+                className="dropdown-foot"
+                onClick={() => {
+                  setOpen(false)
+                  onNavigate(settingsRoute)
+                }}
+              >
+                <Settings size={14} /> Notification settings
+              </button>
+            )}
           </div>
         </>
       )}

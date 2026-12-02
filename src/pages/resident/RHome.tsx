@@ -118,7 +118,7 @@ export default function RHome() {
       <VerificationBanner />
 
       <div className="rhome-grid">
-        <section>
+        <section className="rh-appt">
           <h3 className="sec-title">Next appointment</h3>
           {nextAppt && apptDate ? (
             <button className="appt-card" onClick={() => go('my-booking')}>
@@ -153,7 +153,9 @@ export default function RHome() {
           )}
         </section>
 
-        <div className="quick-grid">
+        <section className="rh-quick">
+          <h3 className="sec-title">Quick actions</h3>
+          <div className="quick-grid">
           <button className="quick" onClick={() => go('my-booking')}>
             <span className="quick-ic">
               <Icon name="r-book" />
@@ -182,9 +184,10 @@ export default function RHome() {
             <span className="grow">Smile Assistant</span>
             <Icon name="r-chev" className="ic-muted" />
           </button>
-        </div>
+          </div>
+        </section>
 
-        <section>
+        <section className="rh-activity">
           <div className="sec-head">
             <h3 className="sec-title">Recent health activity</h3>
             <button className="link small" onClick={() => go('my-history')}>
@@ -213,13 +216,15 @@ export default function RHome() {
           </div>
         </section>
 
-        <section className="reminder">
-          <span className="eyebrow light">Health reminder</span>
-          <h3>{reminder.title}</h3>
-          <p>{reminder.text}</p>
-          <button className="btn btn-white" onClick={() => go('my-booking')}>
-            Schedule a Check
-          </button>
+        <section className="rh-remind">
+          <h3 className="sec-title">Health reminder</h3>
+          <div className="reminder">
+            <h3>{reminder.title}</h3>
+            <p>{reminder.text}</p>
+            <button className="btn btn-white" onClick={() => go('my-booking')}>
+              Schedule a Check
+            </button>
+          </div>
         </section>
       </div>
 

@@ -1475,3 +1475,94 @@ textarea {
   animation: install-up 0.3s ease-out both;
 }
 @keyframes install-up { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* ---------- Resident home: balanced rows, no dead space ---------- */
+.rhome-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    'appt remind'
+    'quick quick'
+    'activity activity';
+  gap: 26px 24px;
+  align-items: stretch;
+}
+.rhome-grid > section { display: flex; flex-direction: column; min-width: 0; }
+.rhome-grid .sec-title { margin: 0 0 12px; }
+.rhome-grid .sec-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.rhome-grid .sec-head .sec-title { margin: 0; }
+.rh-appt { grid-area: appt; }
+.rh-remind { grid-area: remind; }
+.rh-quick { grid-area: quick; }
+.rh-activity { grid-area: activity; }
+.rh-appt > .appt-card { flex: 1; }
+.rh-remind > .reminder { flex: 1; margin-top: 0 !important; justify-content: center; }
+.rhome-grid .quick-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 0 !important; }
+.rhome-grid .quick { min-height: 74px; }
+@media (max-width: 1100px) {
+  .rhome-grid .quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .rhome-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'appt' 'quick' 'remind' 'activity';
+    gap: 22px;
+  }
+}
+
+/* ---------- Hero banner: text left, action right on wide screens ---------- */
+.hero-slide-content {
+  max-width: none !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 32px;
+  padding: 24px 32px 54px !important;
+}
+.hero-text { display: flex; flex-direction: column; gap: 8px; max-width: 720px; min-width: 0; }
+.hero-cta { justify-self: end; }
+.hero-cta .btn { height: 44px; padding: 0 20px; font-size: 14.5px; box-shadow: 0 8px 20px rgba(9, 70, 110, 0.18); }
+.hero-carousel { min-height: 0 !important; }
+@media (max-width: 760px) {
+  .hero-slide-content { grid-template-columns: minmax(0, 1fr); row-gap: 14px; padding: 22px 22px 54px !important; }
+  .hero-cta { justify-self: start; }
+}
+
+/* ---------- Smile Assistant message formatting ---------- */
+.chat-text { display: flex; flex-direction: column; gap: 6px; white-space: normal; line-height: 1.55; }
+.chat-text p { margin: 0; }
+.chat-text .chat-h { margin: 6px 0 0; font-weight: 700; color: #137FB9; font-size: 13px; letter-spacing: 0.02em; text-transform: uppercase; }
+.chat-text .chat-h:first-child { margin-top: 0; }
+.chat-text ul, .chat-text ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.chat-text li { padding-left: 2px; }
+.chat-text li::marker { color: #2A9FD8; }
+.chat-text code { font-family: inherit; font-weight: 700; background: rgba(42, 159, 216, 0.12); padding: 1px 6px; border-radius: 6px; }
+.chat-text .chat-note-line { font-size: 12.5px; color: var(--muted); }
+.chat-text .chat-sub { display: block; font-size: 12.5px; color: var(--muted); }
+
+/* ---------- Notification Center: fits any phone screen ---------- */
+.bell-wrap .dropdown { max-height: min(70vh, 560px); overflow-y: auto; overscroll-behavior: contain; }
+.bell-wrap .dropdown-head { flex-wrap: wrap; }
+@media (max-width: 900px) {
+  .bell-wrap .dropdown {
+    position: fixed !important;
+    top: calc(72px + env(safe-area-inset-top)) !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    max-height: calc(100dvh - 72px - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    z-index: 70;
+  }
+  .bell-wrap .dropdown .chip { flex-shrink: 0; }
+}
+
+/* Notification Center footer + settings rows */
+.dropdown-foot {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%;
+  padding: 11px 14px; border: 0; border-top: 1px solid var(--line); background: #FFFFFF;
+  color: #1988C4; font-size: 13px; font-weight: 600; cursor: pointer;
+  position: sticky; bottom: 0;
+}
+.dropdown-foot:hover { background: var(--blue-50); }
+.info-row .block-left { display: flex; align-items: center; gap: 8px; text-align: left; }
+.info-row .block-left .status-pill { padding: 2px 8px; font-size: 10.5px; }
