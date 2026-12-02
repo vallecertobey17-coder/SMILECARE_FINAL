@@ -1,0 +1,178 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>SMILECare Fact Sheet</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+@page { size: A4; margin: 0 }
+* { box-sizing: border-box }
+body { margin: 0; font-family: 'Plus Jakarta Sans', Inter, sans-serif; color: #14222e; -webkit-print-color-adjust: exact; print-color-adjust: exact }
+.page { width: 210mm; height: 297mm; position: relative; overflow: hidden; page-break-after: always; background: #f5f9ff }
+.page:last-child { page-break-after: auto }
+.pad { padding: 0 12mm }
+h2 { font-size: 11pt; letter-spacing: .08em; text-transform: uppercase; color: #006398; margin: 0 0 2.2mm; font-weight: 800 }
+p { margin: 0; font-size: 8.6pt; line-height: 1.45; color: #31414e }
+.hero { background: linear-gradient(135deg, #004a73 0%, #006398 45%, #1e8fcc 100%); color: #fff; padding: 9mm 12mm 0; height: 100mm; position: relative; overflow: hidden }
+.hero:after { content: ''; position: absolute; right: -40mm; top: -50mm; width: 140mm; height: 140mm; border-radius: 50%; background: rgba(255,255,255,.06) }
+.brand { display: flex; align-items: center; gap: 3mm; position: relative; z-index: 2 }
+.brand img { width: 13mm; height: 13mm }
+.brand b { font-size: 21pt; font-weight: 800; letter-spacing: -.02em } .brand b i { font-style: normal; color: #9fd8ff; font-weight: 700 }
+.brand .tagpill { margin-left: auto; font-size: 7.5pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; background: rgba(255,255,255,.14); border: .3mm solid rgba(255,255,255,.35); padding: 1.6mm 3.5mm; border-radius: 10mm }
+.hero h1 { position: relative; z-index: 2; font-size: 15pt; line-height: 1.2; margin: 5mm 0 2.5mm; font-weight: 800; max-width: 90mm; letter-spacing: -.01em }
+.hero .sub { position: relative; z-index: 2; font-size: 9pt; line-height: 1.45; color: #d9efff; max-width: 90mm; font-size: 8.4pt }
+.chips { display: flex; gap: 2mm; flex-wrap: wrap; margin-top: 4.5mm; position: relative; z-index: 2; max-width: 92mm }
+.chips span { font-size: 7.3pt; font-weight: 700; background: #fff; color: #006398; border-radius: 10mm; padding: 1.3mm 3mm }
+.laptop { position: absolute; right: -14mm; top: 27mm; width: 108mm; border-radius: 3mm; box-shadow: 0 6mm 14mm rgba(0,20,40,.45); border: 1.2mm solid #0b2233; z-index: 1 }
+.phone { position: absolute; right: 74mm; top: 46mm; width: 27mm; border-radius: 4.5mm; border: 1.3mm solid #0b2233; box-shadow: 0 5mm 12mm rgba(0,20,40,.5); z-index: 3 }
+.row { display: grid; gap: 5mm; }
+.band { margin-top: 4.5mm }
+.card { background: #fff; border: .3mm solid #cfe3f2; border-radius: 3.5mm; padding: 4mm 4.5mm }
+.ps { grid-template-columns: 1fr 1fr }
+.ps ul { margin: 0; padding-left: 4mm; font-size: 8.1pt; line-height: 1.45; color: #31414e } .ps li { margin-bottom: .4mm }
+.feat { grid-template-columns: repeat(4, 1fr); gap: 3mm }
+.f { background: #fff; border: .3mm solid #cfe3f2; border-radius: 3mm; padding: 2.6mm 3mm 2.4mm }
+.f .ic { width: 7mm; height: 7mm; border-radius: 2.2mm; background: linear-gradient(135deg,#006398,#2a9fd8); color: #fff; display: grid; place-items: center; font-size: 10pt; font-weight: 800; margin-bottom: 1.8mm }
+.f b { display: block; font-size: 8.6pt; margin-bottom: .8mm; color: #0b2f47 } .f p { font-size: 7.4pt; line-height: 1.4 }
+.roles { grid-template-columns: repeat(5, 1fr); gap: 2.5mm }
+.r { background: #0b2f47; color: #fff; border-radius: 3mm; padding: 3mm 3mm }
+.r b { display: block; font-size: 8.2pt; margin-bottom: 1mm } .r p { color: #cfe6f7; font-size: 7pt; line-height: 1.38 }
+.r.res { background: linear-gradient(135deg,#00796b,#14a085) }
+.foot { position: absolute; bottom: 0; left: 0; right: 0; height: 13mm; background: #0b2f47; color: #cfe6f7; font-size: 7.3pt; display: flex; align-items: center; justify-content: space-between; padding: 0 12mm }
+.foot b { color: #fff }
+/* back */
+.top2 { background: #0b2f47; color: #fff; padding: 7mm 12mm 6mm; display: flex; align-items: center; gap: 3mm }
+.top2 img { width: 9mm } .top2 b { font-size: 14pt; font-weight: 800 } .top2 b i { font-style: normal; color: #9fd8ff } .top2 span { margin-left: auto; font-size: 8pt; color: #9fd8ff; font-weight: 700; letter-spacing: .08em; text-transform: uppercase }
+.epila { grid-template-columns: 1.05fr 1fr; align-items: start }
+.steps { counter-reset: s; display: grid; gap: 2mm; margin-top: 2mm }
+.steps div { display: flex; gap: 2.5mm; align-items: flex-start; font-size: 8pt; line-height: 1.4; color: #31414e }
+.steps div:before { counter-increment: s; content: counter(s); flex: 0 0 5.5mm; height: 5.5mm; border-radius: 50%; background: #006398; color: #fff; font-weight: 800; font-size: 7.5pt; display: grid; place-items: center }
+.steps b { color: #0b2f47 }
+.shots { position: relative; height: 66mm }
+.shots .board { position: absolute; right: 0; top: 0; width: 84mm; border-radius: 2.5mm; border: .9mm solid #0b2233; box-shadow: 0 3mm 8mm rgba(0,30,60,.25) }
+.shots .tk { position: absolute; left: 0; top: 10mm; width: 27mm; border-radius: 4mm; border: 1.1mm solid #0b2233; box-shadow: 0 3mm 8mm rgba(0,30,60,.3) }
+.shots .cap { position: absolute; right: 0; top: 49mm; width: 84mm; font-size: 6.8pt; color: #586776; text-align: right }
+.arch { display: grid; grid-template-columns: 1fr 9mm 1.15fr 9mm 1fr; align-items: center; gap: 0; margin-top: 2mm }
+.box { background: #fff; border: .35mm solid #9cc7e4; border-radius: 2.5mm; padding: 2.4mm 2.6mm; font-size: 7.4pt; line-height: 1.35; color: #31414e }
+.box b { display: block; color: #0b2f47; font-size: 8pt; margin-bottom: .6mm }
+.box.main { background: #e7f3fc; border-color: #006398 }
+.arrow { text-align: center; color: #006398; font-weight: 800; font-size: 12pt }
+.ext { display: grid; grid-template-columns: repeat(3,1fr); gap: 2.5mm; margin-top: 2.5mm }
+.ext .box { text-align: center }
+.note { font-size: 6.9pt; color: #586776; margin-top: 1.8mm }
+.tech { display: flex; flex-wrap: wrap; gap: 1.6mm; margin-top: 2mm }
+.tech span { font-size: 7.2pt; font-weight: 700; color: #0b2f47; background: #e7f3fc; border: .3mm solid #b9d8ee; border-radius: 10mm; padding: 1mm 2.6mm }
+.two { grid-template-columns: 1fr 1fr }
+.sec ul { margin: 1mm 0 0; padding-left: 4mm; font-size: 7.9pt; line-height: 1.45; color: #31414e }
+.impact { display: grid; grid-template-columns: repeat(3,1fr); gap: 2.5mm; margin-top: 2mm }
+.kpi { background: linear-gradient(135deg,#006398,#2a9fd8); color: #fff; border-radius: 2.8mm; padding: 2.8mm 2.5mm; text-align: center }
+.kpi b { display: block; font-size: 14pt; font-weight: 800; letter-spacing: -.01em } .kpi small { font-size: 6.6pt; color: #e3f4ff; line-height: 1.3; display: block; margin-top: .5mm }
+.try { display: grid; grid-template-columns: repeat(3, 1fr) 1.25fr; gap: 3mm; align-items: stretch; margin-top: 2mm }
+.qr { background: #fff; border: .3mm solid #cfe3f2; border-radius: 3mm; padding: 2.5mm; text-align: center }
+.qr img { width: 26mm; height: 26mm; display: block; margin: 0 auto 1.2mm } .qr b { font-size: 7.8pt; color: #0b2f47; display: block } .qr small { font-size: 6.4pt; color: #586776 }
+.demo { background: #0b2f47; color: #fff; border-radius: 3mm; padding: 3mm 3.5mm; font-size: 7.3pt; line-height: 1.45 }
+.demo b { color: #9fd8ff; font-size: 8pt; display: block; margin-bottom: 1mm } .demo code { background: rgba(255,255,255,.14); padding: .2mm 1.4mm; border-radius: 1mm; font-family: inherit; font-weight: 700 }
+.demo ol { margin: 1mm 0 0; padding-left: 4mm }
+.team { position: absolute; bottom: 0; left: 0; right: 0; background: #0b2f47; color: #cfe6f7; padding: 3.2mm 12mm; font-size: 7.2pt; line-height: 1.45 }
+.team b { color: #fff }
+</style></head><body>
+
+<section class="page">
+  <div class="hero">
+    <div class="brand"><img src="../logo/smilecare-icon-white.svg"><b>SMILE<i>Care</i></b><span class="tagpill">System Fact Sheet</span></div>
+    <h1>An Integrated Health Information System with AI Integration for Inventory and Scheduling</h1>
+    <p class="sub">One platform for the Municipality of Taytay's <b>Rolling Botika</b> mobile healthcare program — connecting residents, the Municipal Health Office, doctors, pharmacists and field staff.</p>
+    <div class="chips"><span>Web &amp; mobile</span><span>5 user roles</span><span>AI health assistant</span><span>E-Pila virtual queue</span><span>Real-time inventory</span></div>
+    <img class="laptop" src="img/admin-dash.png">
+    <img class="phone" src="img/res-home.png">
+  </div>
+
+  <div class="pad">
+    <div class="row ps band">
+      <div class="card"><h2>The problem</h2><ul>
+        <li>Long physical lines and crowding at Rolling Botika sites and the health office</li>
+        <li>Manual, paper-based records for residents, consultations and dispensing</li>
+        <li>No real-time view of medicine stock, low-stock and expiring items</li>
+        <li>Residents rarely know when and where the Rolling Botika will visit</li></ul></div>
+      <div class="card"><h2>Our solution</h2>
+        <p>SMILECare digitizes the whole Rolling Botika service: residents pre-book appointments, request medicines and take a <b>virtual queue number</b> from their phones, while health personnel manage inventory, dispensing, consultations and deployments from one dashboard. An <b>AI assistant</b> answers residents' questions, and analytics guide where the next deployment should go.</p></div>
+    </div>
+
+    <div class="band"><h2>Key features</h2>
+      <div class="row feat">
+        <div class="f"><div class="ic">AI</div><b>Ask SMILE chatbot</b><p>AI assistant (Claude) for schedules, medicine availability and how-to's — English, Filipino or Taglish. Never diagnoses.</p></div>
+        <div class="f"><div class="ic">#</div><b>E-Pila virtual queue</b><p>Remote queue numbers, live "now serving", priority lane for seniors, PWDs and pregnant women, public display board.</p></div>
+        <div class="f"><div class="ic">📅</div><b>Appointment pre-booking</b><p>Book consultations and screenings by time slot; staff confirm and assign doctors.</p></div>
+        <div class="f"><div class="ic">💊</div><b>Smart inventory</b><p>Stock per site and Rolling Botika unit, low-stock and expiry alerts, supply requirements and supplier orders.</p></div>
+        <div class="f"><div class="ic">✓</div><b>Verified dispensing</b><p>Eligibility check before release and pharmacist verification, with stock deducted automatically.</p></div>
+        <div class="f"><div class="ic">🩺</div><b>Health records</b><p>Consultations, vital signs, screenings and vaccinations recorded by the attending doctor.</p></div>
+        <div class="f"><div class="ic">ID</div><b>Digital Health ID</b><p>Resident verification and a QR Health ID shown at any Rolling Botika.</p></div>
+        <div class="f"><div class="ic">📈</div><b>Analytics &amp; planning</b><p>Health mapping by barangay, demand forecast, audit trail and AI-ranked deployment recommendations.</p></div>
+      </div></div>
+
+    <div class="band"><h2>Who uses SMILECare</h2>
+      <div class="row roles">
+        <div class="r res"><b>Residents</b><p>Book, request medicine, get an E-Pila number, view history, Health ID, Ask SMILE</p></div>
+        <div class="r"><b>Administrator</b><p>Municipal Health Office staff: verification, inventory, units, announcements, staff &amp; backup</p></div>
+        <div class="r"><b>Municipal Health Doctor</b><p>Appointment schedule, consultations, vaccinations, medicine requests, analytics</p></div>
+        <div class="r"><b>Pharmacist</b><p>Dispensing with verification, inventory, Rolling Botika stock, reports</p></div>
+        <div class="r"><b>Rolling Botika Staff</b><p>Field queue (E-Pila), dispensing, screenings, walk-in registration</p></div>
+      </div></div>
+  </div>
+  <div class="foot"><span><b>SMILECare</b> • Municipality of Taytay, Rizal</span><span>Role-based access • Offline-ready • Audit trail</span><span>See the back for system design &amp; live demo →</span></div>
+</section>
+
+<section class="page">
+  <div class="top2"><img src="../logo/smilecare-icon-white.svg"><b>SMILE<i>Care</i></b><span>How it works • System design • Try it</span></div>
+  <div class="pad">
+    <div class="row epila band" style="margin-top:5mm">
+      <div><h2>E-Pila: a smarter queue</h2>
+        <div class="steps">
+          <div><span><b>Get a number remotely.</b> Residents pick a site and service from the app; walk-ins get a numbered ticket from staff.</span></div>
+          <div><span><b>Priority lane.</b> Senior citizens, PWDs and pregnant women are served first (RA 9994, RA 10754).</span></div>
+          <div><span><b>Live tracking.</b> The ticket shows people ahead and an estimated wait based on the unit's real pace.</span></div>
+          <div><span><b>"Almost your turn" alert</b> at 3 ahead, so residents can wait at home or nearby instead of in line.</span></div>
+          <div><span><b>Staff control.</b> Call next by service lane, Recall, Complete or No-show, plus a TV display board and a daily wait-time report.</span></div>
+        </div></div>
+      <div class="shots"><img class="board" src="img/display.png"><img class="tk" src="img/res-ticket.png"><div class="cap">E-Pila public display board &amp; a resident's live ticket</div></div>
+    </div>
+
+    <div class="band"><h2>System architecture</h2>
+      <div class="arch">
+        <div class="box"><b>Users</b>Residents (mobile &amp; web)<br>Health personnel (web dashboard)</div><div class="arrow">→</div>
+        <div class="box main"><b>SMILECare application</b>React.js + TypeScript interface • role-based access • business rules for queues, dispensing &amp; inventory • offline queue with automatic sync</div><div class="arrow">→</div>
+        <div class="box"><b>Server &amp; database</b>Node.js / Express API<br>MySQL relational database</div>
+      </div>
+      <div class="ext">
+        <div class="box"><b>Anthropic Claude API</b>Ask SMILE chatbot &amp; AI deployment planning</div>
+        <div class="box"><b>OpenStreetMap + Leaflet</b>Rolling Botika map &amp; health mapping</div>
+        <div class="box"><b>Open-Meteo API</b>Real-time Taytay weather</div>
+      </div>
+      <p class="note">The current prototype runs as a responsive web app with browser-based demo data; the server and MySQL database are part of the planned full deployment.</p>
+      <div class="tech"><span>React.js</span><span>TypeScript / JavaScript</span><span>HTML &amp; CSS</span><span>Vite</span><span>Leaflet</span><span>QR code generation</span><span>Claude AI</span><span>Node.js / Express</span><span>MySQL</span><span>Figma</span><span>GitHub</span></div>
+    </div>
+
+    <div class="row two band">
+      <div class="card sec"><h2>Security &amp; privacy</h2><ul>
+        <li>Role-based access per the system's DFD and UML (e.g., only doctors record medical assessments)</li>
+        <li>Salted, hashed passwords and self-service reset with a one-time code</li>
+        <li>Resident identity verification before services and Health ID</li>
+        <li>Data Privacy Act consent and a full audit trail of record changes</li>
+        <li>AI assistant limited to general information; emergencies directed to 911</li></ul></div>
+      <div class="card"><h2>Projected impact</h2>
+        <div class="impact">
+          <div class="kpi"><b>1.43</b><small>Benefit–cost ratio (accepted, BCR &gt; 1)</small></div>
+          <div class="kpi"><b>₱774K</b><small>Estimated yearly benefits</small></div>
+          <div class="kpi"><b>₱2.93M</b><small>Present value of 5-year benefits</small></div>
+        </div>
+        <p style="margin-top:2.2mm;font-size:7.6pt">Savings from less manual labor and printing, fewer errors, less expired or wasted medicine, and simpler queue and appointment administration.</p></div>
+    </div>
+
+    <div class="band"><h2>Try SMILECare</h2>
+      <div class="try">
+        <div class="qr"><img src="img/qr-live.png"><b>Live system</b><small>Web app (works on phones)</small></div>
+        <div class="qr"><img src="img/qr-board.png"><b>E-Pila display board</b><small>Now-serving screen</small></div>
+        <div class="qr"><img src="img/qr-figma.png"><b>Figma prototype</b><small>Interactive design</small></div>
+        <div class="demo"><b>Demo sign-in</b>On the sign-in page, tap a demo role: Resident, Administrator, Doctor, Pharmacist or Rolling Botika Staff (password <code>SmileCare2026</code>).
+          <ol><li>Get an E-Pila number as a Resident</li><li>Call next as Rolling Botika Staff</li><li>Verify a resident as Administrator</li><li>Ask SMILE a question</li></ol></div>
+      </div></div>
+  </div>
+  <div class="team"><b>Proponents:</b> AJ F. Alanzalon (Project Leader) • Renji Gian M. Capili • Alfredo P. Compa Jr. • Jorge D. Peñalosa • Tobey DS. Vallecer<br>College of Computer Studies • University of Rizal System – Binangonan</div>
+</section>
+</body></html>
