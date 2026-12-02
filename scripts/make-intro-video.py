@@ -126,6 +126,53 @@ def synthesize(model_dir: str, voice: str, speed: float):
     return np.concatenate(audio), timeline, cues
 
 
+def synthesize_elevenlabs(voice_id: str, cache: Path):
+    """ElevenLabs narration (API key injected by the environment's network proxy, or ELEVENLABS_API_KEY).
+    Each line is cached by its text, so re-rendering does not spend credits again."""
+    import hashlib
+    import json
+    import os
+    import urllib.request
+
+    cache.mkdir(parents=True, exist_ok=True)
+    key = os.environ.get('ELEVENLABS_API_KEY', 'proxy-injected')
+    say = {'SMILECare': 'Smile Care', 'E-Pila': 'E-Pila', '911': 'nine one one', 'Psst!': 'Pssst!'}
+    settings = {'stability': 0.32, 'similarity_boost': 0.8, 'style': 0.5, 'use_speaker_boost': True}
+
+    def tts(text):
+        h = hashlib.sha1(f'{voice_id}|{text}|{settings}'.encode()).hexdigest()[:16]
+        mp3 = cache / f'{h}.mp3'
+        if not mp3.exists():
+            body = json.dumps({'text': text, 'model_id': 'eleven_multilingual_v2', 'voice_settings': settings}).encode()
+            req = urllib.request.Request(
+                f'https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=mp3_44100_128',
+                data=body, headers={'xi-api-key': key, 'Content-Type': 'application/json'}, method='POST')
+            with urllib.request.urlopen(req, timeout=120) as r:
+                mp3.write_bytes(r.read())
+        pcm = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', str(mp3), '-f', 's16le', '-ac', '1', '-ar', str(VOICE_SR), '-'],
+                             check=True, capture_output=True).stdout
+        return np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
+
+    audio = [np.zeros(int(LEAD * VOICE_SR), np.float32)]
+    t = LEAD
+    timeline, cues = [], []
+    for si, sc in enumerate(SCENES):
+        s_start = t
+        for li, caption in enumerate(sc['lines']):
+            spoken = caption
+            for k_, v_ in say.items():
+                spoken = spoken.replace(k_, v_)
+            clip = tts(spoken)
+            cues.append((t, t + len(clip) / VOICE_SR, caption))
+            audio.append(clip)
+            t += len(clip) / VOICE_SR
+            gap = LINE_GAP if li < len(sc['lines']) - 1 else (SCENE_GAP if si < len(SCENES) - 1 else TAIL)
+            audio.append(np.zeros(int(gap * VOICE_SR), np.float32))
+            t += gap
+        timeline.append((si, s_start, t))
+    return np.concatenate(audio), timeline, cues
+
+
 def font(fonts: Path, weight: str, size: int):
     return ImageFont.truetype(str(fonts / f'Poppins-{weight}.ttf'), size)
 
@@ -212,7 +259,10 @@ def ease(x):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--kokoro', required=True, help='folder with kokoro-v1.0.onnx and voices-v1.0.bin')
+    ap.add_argument('--engine', choices=['kokoro', 'elevenlabs'], default='kokoro')
+    ap.add_argument('--kokoro', help='folder with kokoro-v1.0.onnx and voices-v1.0.bin')
+    ap.add_argument('--eleven-voice', default='4RLeKvASM0Zt73Htf5GF', help='ElevenLabs voice id (default: Maria, Filipino)')
+    ap.add_argument('--eleven-cache', default=str(ROOT / '.cache' / 'elevenlabs'))
     ap.add_argument('--voice', default='af_heart')
     ap.add_argument('--speed', type=float, default=1.1)
     ap.add_argument('--pitch', type=float, default=2.0, help='semitones up for a childlike voice')
@@ -225,7 +275,10 @@ def main():
     raw_voice, voice_fx, music, final_audio = (out / f'_{n}.wav' for n in ('voice', 'voicefx', 'music', 'mix'))
 
     print('1/4 narrating…')
-    audio, timeline, cues = synthesize(a.kokoro, a.voice, a.speed)
+    if a.engine == 'elevenlabs':
+        audio, timeline, cues = synthesize_elevenlabs(a.eleven_voice, Path(a.eleven_cache))
+    else:
+        audio, timeline, cues = synthesize(a.kokoro, a.voice, a.speed)
     duration = len(audio) / VOICE_SR
     with wave.open(str(raw_voice), 'wb') as wv:
         wv.setnchannels(1)
