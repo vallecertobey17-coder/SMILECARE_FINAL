@@ -13,7 +13,7 @@ const fallbackVapid = (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVA
   : null
 
 /**
- * Cloud MySQL providers (Aiven, Railway, PlanetScale-compatible, ...) hand out one
+ * Cloud MySQL providers (TiDB Cloud, Railway, PlanetScale-compatible, ...) hand out one
  * connection URL, e.g. mysql://user:pass@host:port/dbname?ssl-mode=REQUIRED.
  * DATABASE_URL wins over the individual DB_* variables when present.
  */
@@ -48,8 +48,14 @@ export const CONFIG = {
     password: dbUrl ? decodeURIComponent(dbUrl.password) : process.env.DB_PASSWORD || 'SmileCare_DB_2026!',
     database: (dbUrl?.pathname.replace(/^\//, '') || '') || process.env.DB_NAME || 'smilecare_db',
     /** TLS to the database: on when DB_SSL=true or the URL asks for it (ssl-mode=REQUIRED). */
-    ssl: process.env.DB_SSL === 'true' || /^(required|verify_ca|verify_identity|require)$/i.test(urlSslMode),
-    /** PEM CA certificate of the database provider (Aiven: "CA certificate"). Verifies the server when set. */
+    ssl:
+      process.env.DB_SSL === 'true' ||
+      /^(required|verify_ca|verify_identity|require|true)$/i.test(urlSslMode) ||
+      dbUrl?.searchParams.has('ssl') === true ||
+      /\.tidbcloud\.com$/i.test(dbUrl?.hostname || process.env.DB_HOST || ''),
+    /** Set DB_SSL_REJECT_UNAUTHORIZED=false only for providers with a private CA you cannot supply. */
+    sslVerify: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
+    /** PEM CA certificate of the database provider (only for private CAs). Verifies the server when set. */
     sslCa: (process.env.DB_SSL_CA || '').replace(/\\n/g, '\n'),
     connectionLimit: Number(process.env.DB_POOL_LIMIT || 20),
     queueLimit: Number(process.env.DB_QUEUE_LIMIT || 100),

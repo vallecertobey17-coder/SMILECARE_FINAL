@@ -16,12 +16,10 @@ services:
         value: "22"
       - key: NODE_ENV
         value: production
-      # Free cloud MySQL connection URL, e.g. Aiven "Service URI":
-      # mysql://avnadmin:PASSWORD@HOST:PORT/defaultdb?ssl-mode=REQUIRED
+      # Free MySQL-compatible database (TiDB Cloud Starter), e.g.
+      # mysql://xxxx.root:PASSWORD@gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/smilecare
+      # TLS turns on automatically for *.tidbcloud.com and is verified against the public CAs.
       - key: DATABASE_URL
-        sync: false
-      # Paste the database provider's CA certificate (PEM) so the TLS connection is verified
-      - key: DB_SSL_CA
         sync: false
       - key: DB_POOL_LIMIT
         value: "5"

@@ -6,16 +6,42 @@ import { CONFIG } from './config.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-if (CONFIG.db.ssl && !CONFIG.db.sslCa) {
-  console.warn('[db] TLS is on without DB_SSL_CA: the connection is encrypted but the server certificate is not verified.')
+if (CONFIG.db.ssl && !CONFIG.db.sslVerify) {
+  console.warn('[db] TLS certificate verification is OFF (DB_SSL_REJECT_UNAUTHORIZED=false): encrypted but not verified.')
+}
+
+const sslOptions = CONFIG.db.ssl
+  ? {
+      minVersion: 'TLSv1.2',
+      rejectUnauthorized: CONFIG.db.sslVerify,
+      ...(CONFIG.db.sslCa ? { ca: CONFIG.db.sslCa } : {}),
+    }
+  : undefined
+
+/** Creates the configured database if it is missing (cloud providers often start with only `test`). */
+export async function ensureDatabase(): Promise<void> {
+  const name = CONFIG.db.database
+  if (!/^[A-Za-z0-9_]+$/.test(name)) return
+  const conn = await mysql.createConnection({
+    host: CONFIG.db.host,
+    port: CONFIG.db.port,
+    user: CONFIG.db.user,
+    password: CONFIG.db.password,
+    ssl: sslOptions,
+  })
+  try {
+    await conn.query(`CREATE DATABASE IF NOT EXISTS \`${name}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`)
+  } catch (err) {
+    // No CREATE DATABASE privilege: fine as long as the database already exists
+    console.warn('[db] Could not create database', name, '-', (err as Error).message)
+  } finally {
+    await conn.end()
+  }
 }
 
 export const pool: Pool = mysql.createPool({
-  ssl: CONFIG.db.ssl
-    ? CONFIG.db.sslCa
-      ? { ca: CONFIG.db.sslCa, rejectUnauthorized: true }
-      : { rejectUnauthorized: false }
-    : undefined,
+  // TLS: verified against DB_SSL_CA when given, otherwise against the public CAs (TiDB Cloud, PlanetScale, ...)
+  ssl: sslOptions,
   host: CONFIG.db.host,
   port: CONFIG.db.port,
   user: CONFIG.db.user,
@@ -72,7 +98,13 @@ export function getPoolStats() {
   }
 }
 
+let databaseEnsured = false
+
 export async function runMigrations(): Promise<string[]> {
+  if (!databaseEnsured) {
+    await ensureDatabase()
+    databaseEnsured = true
+  }
   const candidate1 = path.resolve(__dirname, '../migrations')
   const candidate2 = path.resolve(__dirname, '../../migrations')
   const migrationsDir = await fs.access(candidate1).then(() => candidate1).catch(() => candidate2)
@@ -99,9 +131,11 @@ export async function runMigrations(): Promise<string[]> {
       // Hosted MySQL plans often refuse CREATE TRIGGER for non-SUPER users (binary logging on).
       // The ledger stays append-only in application code, so don't block startup on it.
       const code = (err as { code?: string }).code
-      const triggerOnly = /^\s*(--[^\n]*\n|\s)*(DROP|CREATE) TRIGGER/i.test(sql.replace(/^--.*$/gm, '').trim())
-      if (triggerOnly && (code === 'ER_BINLOG_CREATE_ROUTINE_NEED_SUPER' || code === 'ER_SPECIFIC_ACCESS_DENIED_ERROR' || code === 'ER_TRG_NO_SUCH_ROW_IN_TRG' || code === 'ER_NOT_SUPPORTED_YET')) {
-        console.warn(`[migrate] ${file}: database does not allow triggers (${code}); ledger immutability is enforced by the app only.`)
+      const triggerOnly = /^(DROP|CREATE) TRIGGER/i.test(sql.replace(/^--.*$/gm, '').trim())
+      // Hosted MySQL plans often refuse CREATE TRIGGER (no SUPER privilege), and TiDB has no triggers at all.
+      // The ledger stays append-only in application code, so don't block startup on this optional hardening.
+      if (triggerOnly) {
+        console.warn(`[migrate] ${file}: database does not allow triggers (${code ?? 'unsupported'}); ledger immutability is enforced by the app only.`)
       } else {
         throw err
       }
