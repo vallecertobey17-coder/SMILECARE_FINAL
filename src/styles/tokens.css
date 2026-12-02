@@ -1424,3 +1424,6 @@ textarea {
 .settings-grid .btn { white-space: nowrap; flex-shrink: 0; }
 .settings-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 @media (max-width: 900px) { .settings-grid { grid-template-columns: 1fr; } }
+
+/* Splash: gentle note while a sleeping server wakes up */
+.splash-slow { margin: 4px 0 0; color: var(--muted); font-size: 13px; animation: splash-fade .4s ease both; }

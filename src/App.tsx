@@ -33,6 +33,7 @@ import AskSmile from './pages/resident/AskSmile'
 import RHelp from './pages/resident/RHelp'
 import RSettings from './pages/resident/RSettings'
 import Display from './pages/Display'
+import { Splash } from './components/Splash'
 import { AskBubble } from './pages/resident/AskBubble'
 
 const STAFF_NAV: (NavItem & { perm: Permission })[] = [
@@ -78,6 +79,7 @@ export default function App() {
     <ToastProvider>
       <DataProvider>
         <Router />
+        <Splash />
       </DataProvider>
     </ToastProvider>
   )
