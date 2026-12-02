@@ -126,10 +126,10 @@ export default function AskSmile({
           <Mascot pose="head" height={40} decorative />
         </span>
         <span className="grow">
-          <b>{compact ? 'Ask SMILE' : 'Smile Health Assistant'}</b>
+          <b>SMILE</b>
           <small className="muted online">
             <i className="online-dot" />
-            {online ? 'Online • Taytay MHO' : 'Offline • saved answers'}
+            {online ? 'Health Assistant • Online' : 'Health Assistant • Offline'}
           </small>
         </span>
         {compact && onOpenPage && (
@@ -146,6 +146,11 @@ export default function AskSmile({
       </div>
 
       <div className="chat-body" aria-live="polite" ref={bodyRef}>
+        {msgs.length <= 1 && (
+          <div className="chat-welcome" aria-hidden="true">
+            <Mascot pose="hello" height={compact ? 96 : 124} decorative />
+          </div>
+        )}
         {msgs.map((m, i) => (
           <div key={i} className={`bubble ${m.role}`} style={m.role === 'user' ? { whiteSpace: 'pre-wrap' } : undefined}>
             {!m.content ? (
