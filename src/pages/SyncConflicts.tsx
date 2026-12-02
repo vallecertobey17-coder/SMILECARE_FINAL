@@ -55,11 +55,11 @@ export default function SyncConflicts() {
   return (
     <div className="page">
       <PageHead
-        title="Offline Sync Conflicts & Reconciliation"
-        subtitle="Review optimistic concurrency (row_version) conflicts and offline multi-tablet stock reconciliations."
+        title="Sync Conflicts"
+        subtitle="Review and resolve offline device conflicts."
         action={
           <button type="button" className="btn btn-outline" onClick={loadConflicts}>
-            <RefreshCw size={16} /> Refresh Queue
+            <RefreshCw size={16} /> Refresh
           </button>
         }
       />
@@ -68,9 +68,9 @@ export default function SyncConflicts() {
         <StatCard
           icon={<AlertTriangle size={22} />}
           tone="amber"
-          label="Open Conflicts"
+          label="Open"
           value={openCount}
-          note="Awaiting Admin reconciliation"
+          note="Needs review"
           onClick={() => setFilterStatus('OPEN')}
           active={filterStatus === 'OPEN'}
         />
@@ -78,15 +78,15 @@ export default function SyncConflicts() {
           icon={<CheckCircle2 size={22} />}
           label="Resolved"
           value={resolvedCount}
-          note="Audited in security_audit_logs"
+          note="Completed"
           onClick={() => setFilterStatus('')}
           active={filterStatus === ''}
         />
         <StatCard
           icon={<GitCompare size={22} />}
-          label="Total Recorded"
+          label="Total"
           value={items.length}
-          note="Zero silent data overwrites"
+          note="All synced devices"
           onClick={() => setFilterStatus('')}
           active={false}
         />
@@ -94,7 +94,7 @@ export default function SyncConflicts() {
 
       {!loading && items.length === 0 && (
         <section className="card">
-          <Empty text="Zero unresolved offline sync conflicts — all Rolling Botika field devices are synchronized cleanly." />
+          <Empty text="All field devices are in sync — no conflicts found." />
         </section>
       )}
 

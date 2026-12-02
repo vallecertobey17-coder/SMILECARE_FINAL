@@ -2,16 +2,16 @@ import { useMemo } from 'react'
 import { ChevronRight, Truck, Building2, Pill, UserCheck, Stethoscope, Droplet, Eye, Syringe, Baby, HeartPulse, type LucideIcon } from 'lucide-react'
 import { MhoBriefingBanner } from '../components/MhoBriefingBanner'
 
-/** Colour, icon and stream label for each primary health service. */
+/** Blue-shade palette & icon for each health service card. */
 function serviceStyle(name: string): { color: string; color2: string; icon: LucideIcon; stream: string } {
   const n = name.toLowerCase()
-  if (n.includes('blood sugar')) return { color: '#3b2f9e', color2: '#6a5cf0', icon: Droplet, stream: 'Triage screening' }
-  if (n.includes('blood pressure') || n.includes('vital')) return { color: '#0F4C81', color2: '#0D9488', icon: HeartPulse, stream: 'Vital signs check' }
-  if (n.includes('medicine') || n.includes('dispens') || n.includes('botika')) return { color: '#2e7d5b', color2: '#02a070', icon: Pill, stream: 'Pharmacy dispensary' }
-  if (n.includes('eye') || n.includes('vision')) return { color: '#0b7f8c', color2: '#22b5c4', icon: Eye, stream: 'Vision screening' }
-  if (n.includes('vaccin') || n.includes('immun')) return { color: '#7c3aed', color2: '#a78bfa', icon: Syringe, stream: 'Immunization' }
-  if (n.includes('maternal') || n.includes('pediatric')) return { color: '#c81e2b', color2: '#ff6b6b', icon: Baby, stream: n.includes('maternal') ? 'OB-GYN & infant center' : 'Pediatrics' }
-  return { color: '#0F4C81', color2: '#5b9bf0', icon: Stethoscope, stream: 'Primary care OPD' }
+  if (n.includes('blood sugar')) return { color: '#0B2F47', color2: '#2A9FD8', icon: Droplet, stream: 'Screening' }
+  if (n.includes('blood pressure') || n.includes('vital')) return { color: '#006398', color2: '#2A9FD8', icon: HeartPulse, stream: 'Vital signs' }
+  if (n.includes('medicine') || n.includes('dispens') || n.includes('botika')) return { color: '#006398', color2: '#2A9FD8', icon: Pill, stream: 'Dispensary' }
+  if (n.includes('eye') || n.includes('vision')) return { color: '#137FB9', color2: '#55B7E6', icon: Eye, stream: 'Vision check' }
+  if (n.includes('vaccin') || n.includes('immun')) return { color: '#0B2F47', color2: '#137FB9', icon: Syringe, stream: 'Immunization' }
+  if (n.includes('maternal') || n.includes('pediatric')) return { color: '#006398', color2: '#2A9FD8', icon: Baby, stream: n.includes('maternal') ? 'Maternal care' : 'Pediatrics' }
+  return { color: '#137FB9', color2: '#2A9FD8', icon: Stethoscope, stream: 'Primary care' }
 }
 import { useStore } from '../lib/store'
 import { AppointmentsBoard } from '../components/AppointmentsBoard'
@@ -49,17 +49,15 @@ export default function Dashboard({ go: rawGo, session }: { go: (r: string) => v
     : [...data.services].filter((s) => s.date >= todayIso).sort((a, b) => a.date.localeCompare(b.date))
   ).slice(0, 6)
 
-  const dateLabel = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+  const dateLabel = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 
   return (
     <div className="page">
       <div className="page-head">
         <div>
-          <div className="greet-sub">{dateLabel} • Operations overview</div>
+          <div className="greet-sub">{dateLabel}</div>
           <h1 className="greet-title">Hey, {firstName} 👋</h1>
-          <p className="muted">
-            {greeting(now)}. Here&apos;s what&apos;s happening across SMILECare Taytay MHO today.
-          </p>
+          <p className="muted">{greeting(now)} • Today&apos;s overview</p>
         </div>
         <span className="badge badge-blue lg">{session.role}</span>
       </div>

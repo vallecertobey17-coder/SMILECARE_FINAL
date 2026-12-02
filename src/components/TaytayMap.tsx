@@ -73,10 +73,20 @@ export function TaytayMap({
   useEffect(() => {
     if (!el.current || map.current) return
     const m = L.map(el.current, { scrollWheelZoom: false }).setView(TAYTAY_CENTER, 14)
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const primaryUrl = '/api/v1/schedules/map-tile/{z}/{x}/{y}.png'
+    const fallbackUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+    let switchedToFallback = false
+    const tiles = L.tileLayer(primaryUrl, {
       maxZoom: 18,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(m)
+    })
+    tiles.on('tileerror', () => {
+      if (!switchedToFallback) {
+        switchedToFallback = true
+        tiles.setUrl(fallbackUrl)
+      }
+    })
+    tiles.addTo(m)
     layer.current = L.layerGroup().addTo(m)
     map.current = m
     return () => {
@@ -124,12 +134,12 @@ export function TaytayMap({
     // you are here + route line to nearest
     if (me) {
       pts.push(me)
-      L.circle(me, { radius: 120, color: '#5b9bf0', weight: 1, fillColor: '#5b9bf0', fillOpacity: 0.12 }).addTo(g)
+      L.circle(me, { radius: 120, color: '#2A9FD8', weight: 1, fillColor: '#2A9FD8', fillOpacity: 0.12 }).addTo(g)
       L.marker(me, { icon: L.divIcon({ className: '', html: '<span class="me-pin"><i></i></span>', iconSize: [0, 0] }), title: 'You are here', zIndexOffset: 2000 })
         .bindPopup('<b>You are here</b>')
         .addTo(g)
       const n = units.find((u) => u.id === nearestId)
-      if (n) L.polyline([me, n.coords], { color: '#2f7be5', weight: 4, dashArray: '8 8', opacity: 0.85 }).addTo(g)
+      if (n) L.polyline([me, n.coords], { color: '#006398', weight: 4, dashArray: '8 8', opacity: 0.85 }).addTo(g)
     }
 
     const fu = units.find((u) => u.id === focusUnit)

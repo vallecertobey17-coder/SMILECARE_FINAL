@@ -47,17 +47,17 @@ export default function RHome() {
     const bp = lastBp?.bp?.split('/').map(Number)
     if (bp && (bp[0] >= 130 || bp[1] >= 85))
       return {
-        title: "It's time to check your blood pressure.",
-        text: `Your last reading was ${lastBp!.bp} mmHg. Regular monitoring helps you stay ahead.`,
+        title: 'Time to recheck your BP',
+        text: `Last reading: ${lastBp!.bp} mmHg.`,
       }
     if (lastSugar && (lastSugar.bloodSugar ?? 0) >= 100)
       return {
-        title: 'Keep an eye on your blood sugar.',
-        text: `Your last result was ${lastSugar.bloodSugar} mg/dL. A free Rapid Blood Sugar Screening is available at Rolling Botika visits.`,
+        title: 'Monitor your blood sugar',
+        text: `Last result: ${lastSugar.bloodSugar} mg/dL.`,
       }
     return {
-      title: 'Stay on top of your health.',
-      text: 'Book a free primary-care consultation or screening at the next Rolling Botika visit in your barangay.',
+      title: 'Due for a wellness check?',
+      text: 'Book a free visit at the next Rolling Botika stop.',
     }
   })()
 
@@ -72,7 +72,7 @@ export default function RHome() {
             {filipinoGreeting(d)} • {d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
           </div>
           <h1 className="greet-title">Hey, {first} 👋</h1>
-          <p>Taytay Rolling Botika Resident Portal • Brgy. {resident.barangay}</p>
+          <p>Brgy. {resident.barangay}</p>
         </div>
       </div>
 
@@ -100,7 +100,7 @@ export default function RHome() {
             <FileText size={18} />
           </i>
           <div>
-            <small>Health records</small>
+            <small>Records</small>
             <b>{history.length} total</b>
           </div>
         </div>
@@ -110,7 +110,7 @@ export default function RHome() {
           </i>
           <div>
             <small>Last BP</small>
-            <b>{lastBp?.bp ? `${lastBp.bp}` : 'No record'}</b>
+            <b>{lastBp?.bp ? `${lastBp.bp}` : '—'}</b>
           </div>
         </div>
       </div>
@@ -119,12 +119,12 @@ export default function RHome() {
 
       <div className="rhome-grid">
         <section>
-          <h3 className="sec-title">Your next appointment</h3>
+          <h3 className="sec-title">Next appointment</h3>
           {nextAppt && apptDate ? (
             <button className="appt-card" onClick={() => go('my-booking')}>
               <span className="date-tile">
                 <b>{apptDate.getDate()}</b>
-                <small>{apptDate.toLocaleDateString('en-US', { month: 'long' }).toUpperCase()}</small>
+                <small>{apptDate.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()}</small>
               </span>
               <span className="grow appt-main">
                 <span className={`pill pill-${nextAppt.status === 'CONFIRMED' ? 'ok' : 'wait'}`}>{nextAppt.status}</span>
@@ -137,18 +137,17 @@ export default function RHome() {
                 <small>
                   <Icon name="r-pin" /> {nextAppt.location}
                 </small>
-                {nextAppt.doctor && <small className="muted">With {nextAppt.doctor}</small>}
               </span>
               <Icon name="r-chev" className="ic-muted" />
             </button>
           ) : (
             <div className="appt-card empty-appt">
               <span className="grow">
-                <b>No upcoming appointments</b>
-                <small className="muted">Reserve a slot before the Rolling Botika arrives.</small>
+                <b>No upcoming visit</b>
+                <small className="muted">Reserve a slot ahead of time.</small>
               </span>
               <button className="btn btn-primary sm" onClick={() => go('my-booking')}>
-                Book now
+                Book
               </button>
             </div>
           )}
@@ -159,7 +158,7 @@ export default function RHome() {
             <span className="quick-ic">
               <Icon name="r-book" />
             </span>
-            <span className="grow">Book appointment</span>
+            <span className="grow">Book Visit</span>
             <Icon name="r-chev" className="ic-muted" />
           </button>
           <button className="quick" onClick={() => go('my-booking')}>

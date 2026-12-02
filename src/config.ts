@@ -25,7 +25,7 @@ export const PROJECT = {
 }
 
 export const NON_DIAGNOSTIC_DISCLAIMER =
-  'Clinical & Regulatory Notice: SMILECare and the Smile Health Assistant provide public health scheduling, FEFO inventory transparency, and general non-diagnostic health guidance only. They do not diagnose medical conditions, issue prescriptions, or replace consultations with a licensed Municipal Health Office physician.'
+  'General health guidance & scheduling only — does not replace consultation with an MHO physician.'
 
 /** Primary community health programs under Taytay Rolling Botika. */
 export const PROGRAM_INFO = [

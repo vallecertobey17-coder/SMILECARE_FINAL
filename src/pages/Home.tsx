@@ -1,248 +1,322 @@
 import { useState } from 'react'
 import {
+  Activity,
   CalendarCheck,
   Check,
   ChevronRight,
   HelpCircle,
+  HeartPulse,
   History,
   MessageSquareText,
+  Pill,
+  QrCode,
   ShieldCheck,
   Truck,
   X,
 } from 'lucide-react'
-import { MUNICIPALITY, NON_DIAGNOSTIC_DISCLAIMER, PROGRAM_SLOGAN, PROJECT, SERVED_POPULATION } from '../config'
-import { BrandLogo } from '../components/BrandMark'
-
-function Brand({ small }: { small?: boolean }) {
-  return (
-    <div className={`lp-brand ${small ? 'sm' : ''}`}>
-      <BrandLogo size={small ? 52 : 60} tagline="Taytay Health, Closer to You" />
-    </div>
-  )
-}
+import { MUNICIPALITY, PROJECT } from '../config'
+import { BrandLogo, BrandMark } from '../components/BrandMark'
 
 const FEATURES = [
   {
     icon: Truck,
-    title: 'Rolling Botika Outreach',
-    text: 'Track live barangay deployments, operating hours, and real-time FEFO medicine availability across Taytay.',
-    image: '/images/rolling-botika-outreach.webp',
+    title: 'Rolling Botika',
+    text: 'Check live barangay stops and available free medicines.',
+    dark: true,
   },
   {
     icon: CalendarCheck,
-    title: 'Pre-Booking & Live E-Pila',
-    text: 'Reserve primary-care consultation slots and monitor your digital queue number with priority lanes for Seniors, PWDs, and Pregnant residents.',
-    image: '/images/community-consultation.webp',
+    title: 'Smart E-Pila',
+    text: 'Reserve a visit and track your queue number from home.',
+    dark: false,
   },
   {
     icon: History,
-    title: 'Primary Care & Immunization Records',
-    text: 'Access consultations, vital signs, blood sugar screenings, vaccinations, and dispensed medicine history in one secure record.',
-    image: '/images/vaccination-drive.webp',
+    title: 'Health Records',
+    text: 'Keep check-ups, vitals, vaccines, and prescriptions together.',
+    dark: false,
   },
   {
     icon: MessageSquareText,
-    title: 'Smile Health Assistant',
-    text: 'Ask questions anytime in Filipino or English about Rolling Botika schedules, preparation, and general non-diagnostic wellness.',
-    image: '/images/pharmacy-fefo-dispensing.webp',
+    title: 'Smile Assistant',
+    text: 'Quick answers on schedules and health services anytime.',
+    dark: false,
   },
 ]
 
 const STEPS = [
-  { title: 'Register & verify your Taytay residency', text: 'Submit your Taytay barangay address and one government ID or barangay certificate.' },
-  { title: 'Check live barangay schedules & stock', text: 'See active Rolling Botika stops, weather advisories, and available essential medicines.' },
-  { title: 'Present your QR Health ID Pass', text: 'Join E-Pila digitally and scan your high-contrast QR pass at the Rolling Botika counter.' },
+  { num: '01', title: 'Create your account', text: 'Verify once with your Taytay barangay and valid ID.' },
+  { num: '02', title: 'Book or join E-Pila', text: 'Pick an active health station or Rolling Botika stop.' },
+  { num: '03', title: 'Scan your QR Pass', text: 'Show your digital Health ID for fast, paperless care.' },
 ]
 
 export default function Home({ onLogin }: { onLogin: (mode: 'login' | 'register') => void }) {
-  const [help, setHelp] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
   return (
-    <div className="lp">
-      <header className="lp-nav">
-        <Brand />
-        <nav>
-          <button type="button" onClick={() => scrollTo('lp-services')}>
+    <div className="uikit-lp">
+      <header className="uikit-nav">
+        <BrandLogo size={48} tagline="Taytay Health, Closer to You" />
+        <nav className="uikit-nav-links">
+          <button type="button" className="btn btn-ghost sm uikit-nav-hide-sm" onClick={() => scrollTo('uikit-features')}>
             Services
           </button>
-          <button type="button" onClick={() => scrollTo('lp-how')}>
+          <button type="button" className="btn btn-ghost sm uikit-nav-hide-sm" onClick={() => scrollTo('uikit-steps')}>
             How it works
           </button>
-          <button type="button" className="lp-signin-btn" onClick={() => onLogin('login')}>
+          <button type="button" className="btn btn-outline sm" onClick={() => onLogin('login')}>
             Sign in
           </button>
-          <button type="button" className="lp-btn" onClick={() => onLogin('register')}>
-            Register as Resident
+          <button type="button" className="btn btn-primary sm" onClick={() => onLogin('register')}>
+            Get started
           </button>
         </nav>
       </header>
 
-      <section className="lp-hero">
-        <div className="lp-hero-copy">
-          <span className="lp-pill">
-            {PROJECT.operator} • &ldquo;{PROGRAM_SLOGAN}&rdquo;
+      <section className="uikit-hero">
+        <div>
+          <span className="uikit-pill">
+            <Activity size={15} /> Municipality of {MUNICIPALITY}, Rizal
           </span>
-          <h1 style={{ fontSize: 'clamp(36px, 5vw, 62px)', lineHeight: 1.08 }}>
+          <h1>
             Kalusugan na <span>abot-kamay.</span>
           </h1>
-          <p>
-            Official mobile healthcare, immunization, and FEFO-verified pharmacy platform for the Rolling Botika services of{' '}
-            {MUNICIPALITY}, Rizal — serving ~{SERVED_POPULATION} residents.
+          <p className="uikit-hero-sub">
+            Book consultations, join the live E-Pila queue, and check Rolling Botika medicines right from your phone.
           </p>
-          <div className="lp-cta">
-            <button type="button" className="lp-btn lg" onClick={() => onLogin('login')}>
-              <ChevronRight size={22} /> Sign In to SMILECare
+          <div className="btn-row" style={{ gap: 12 }}>
+            <button type="button" className="btn btn-primary" style={{ padding: '0 24px' }} onClick={() => onLogin('login')}>
+              Sign in <ChevronRight size={18} />
             </button>
-            <button type="button" className="lp-btn-outline lg" onClick={() => onLogin('register')}>
-              <CalendarCheck size={22} /> Register as Resident
+            <button type="button" className="btn btn-outline" style={{ padding: '0 22px' }} onClick={() => onLogin('register')}>
+              Create account
             </button>
           </div>
-          <div className="lp-trust">
-            <span>
-              <ShieldCheck size={20} /> RA 10173 &amp; RA 11223 Compliant
+          <div className="btn-row" style={{ marginTop: 22, gap: 16 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13.5, color: 'var(--ink-3)', fontWeight: 500 }}>
+              <ShieldCheck size={17} color="var(--blue-600)" /> Private health records
             </span>
-            <span>
-              <Check size={20} /> Free for Verified Taytayeños
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13.5, color: 'var(--ink-3)', fontWeight: 500 }}>
+              <Check size={17} color="var(--blue-600)" /> Free for Taytay residents
             </span>
           </div>
         </div>
 
-        <div className="lp-visual">
-          <img
-            src="/images/rolling-botika-outreach.webp"
-            alt="Taytay Rolling Botika mobile pharmacy serving barangay residents"
-            width={1280}
-            height={714}
-            style={{
-              width: '100%',
-              maxWidth: 560,
-              height: 'auto',
-              borderRadius: 24,
-              boxShadow: '0 22px 48px rgba(15, 76, 129, 0.22)',
-              border: '4px solid #FFFFFF',
-            }}
-          />
+        {/* Clean Interactive UI-Kit Mobile Card Preview (Zero AI Images) */}
+        <div className="uikit-showcase" aria-label="SMILECare Mobile App Preview">
+          <div className="uikit-phone-card">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <BrandMark size={38} />
+                <div>
+                  <small style={{ display: 'block', fontSize: 11.5, color: 'var(--muted)' }}>Magandang umaga</small>
+                  <b style={{ fontSize: 16, color: 'var(--navy-900)' }}>Maria Santos</b>
+                </div>
+              </div>
+              <span className="status-pill good">Verified ID</span>
+            </div>
+
+            <div className="uikit-dark-widget">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <small>LIVE E-PILA TICKET</small>
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 700,
+                    padding: '3px 10px',
+                    borderRadius: 999,
+                    background: 'rgba(255,255,255,0.18)',
+                    color: '#FFFFFF',
+                  }}
+                >
+                  Brgy. San Juan
+                </span>
+              </div>
+              <strong>A-027</strong>
+              <div className="uikit-prog">
+                <span />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 10, fontSize: 12, color: '#C7DFFD' }}>
+                <span>Rolling Botika Van 1</span>
+                <span>2 ahead of you</span>
+              </div>
+            </div>
+
+            <div className="uikit-mini-grid">
+              <div className="uikit-mini-card">
+                <HeartPulse size={18} color="var(--blue-600)" />
+                <small style={{ marginTop: 6 }}>Last BP</small>
+                <b>118/76</b>
+              </div>
+              <div className="uikit-mini-card">
+                <Pill size={18} color="var(--blue-600)" />
+                <small style={{ marginTop: 6 }}>Medicines</small>
+                <b>In Stock</b>
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '12px 16px',
+                borderRadius: 18,
+                background: '#FFFFFF',
+                border: '1px solid var(--line)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div className="uikit-ic-box" style={{ width: 38, height: 38, borderRadius: 12 }}>
+                  <QrCode size={18} />
+                </div>
+                <div>
+                  <b style={{ display: 'block', fontSize: 13.5 }}>Digital QR Health Pass</b>
+                  <small style={{ fontSize: 11.5, color: 'var(--muted)' }}>Ready for instant scan</small>
+                </div>
+              </div>
+              <ChevronRight size={18} color="var(--blue-500)" />
+            </div>
+          </div>
         </div>
       </section>
 
-      <section className="lp-stats">
-        <div>
-          <b>{SERVED_POPULATION}</b>
-          <span>Taytayeños in MHO catchment</span>
-        </div>
+      <section className="uikit-kpi-band" aria-label="Service Highlights">
         <div>
           <b>5</b>
-          <span>Barangays served by Rolling Botika</span>
+          <span>Barangays Served</span>
         </div>
         <div>
-          <b>FEFO</b>
-          <span>WHO/FDA batch-verified dispensing</span>
+          <b>Live</b>
+          <span>E-Pila Queue</span>
         </div>
         <div>
-          <b>Offline-First</b>
-          <span>Installable PWA for field vans</span>
+          <b>QR ID</b>
+          <span>Fast Check-In</span>
+        </div>
+        <div>
+          <b>24/7</b>
+          <span>Health Records</span>
         </div>
       </section>
 
-      <section className="lp-section" id="lp-services">
-        <span className="lp-pill">Integrated Municipal Healthcare</span>
-        <h2 style={{ fontSize: 'clamp(28px, 3.6vw, 44px)' }}>Primary Care &amp; Pharmacy That Moves With You</h2>
-        <p className="lp-sub">
-          Connecting Taytay residents and Municipal Health Office personnel in one secure, offline-capable platform.
+      <section className="uikit-section" id="uikit-features">
+        <span className="uikit-pill">Connected Care</span>
+        <h2 style={{ fontSize: 'clamp(26px, 3.2vw, 36px)', margin: '12px 0 6px' }}>Everything in one clean app</h2>
+        <p className="muted" style={{ margin: 0 }}>
+          Simple tools for Taytay residents and Municipal Health Office teams.
         </p>
-        <div className="lp-cards">
-          {FEATURES.map(({ icon: I, title, text, image }) => (
-            <div key={title} className="lp-card" style={{ overflow: 'hidden' }}>
-              <img
-                src={image}
-                alt={title}
-                width={640}
-                height={357}
-                loading="lazy"
-                style={{ width: '100%', height: 150, objectFit: 'cover', borderRadius: 12, marginBottom: 12 }}
-              />
-              <i>
-                <I size={22} />
-              </i>
-              <h3>{title}</h3>
-              <p>{text}</p>
-              <button type="button" onClick={() => onLogin('login')}>
-                Sign in to access <ChevronRight size={18} />
-              </button>
+
+        <div className="uikit-feat-grid">
+          {FEATURES.map(({ icon: IconComp, title, text, dark }) => (
+            <div key={title} className={`uikit-feat-card ${dark ? 'dark' : ''}`}>
+              <div className="uikit-ic-box">
+                <IconComp size={22} />
+              </div>
+              <h3 style={{ margin: '6px 0 2px', fontSize: 18 }}>{title}</h3>
+              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: dark ? '#C7DFFD' : 'var(--ink-3)' }}>{text}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="lp-steps" id="lp-how">
-        <div>
-          <span className="lp-pill dark">Simple &amp; Verified</span>
-          <h2>Community healthcare in three easy steps.</h2>
-        </div>
-        <ol>
-          {STEPS.map((s, i) => (
-            <li key={s.title}>
-              <em>{String(i + 1).padStart(2, '0')}</em>
-              <span>
-                <b>{s.title}</b>
-                <small>{s.text}</small>
+      <section className="uikit-section" id="uikit-steps">
+        <span className="uikit-pill">Quick Start</span>
+        <h2 style={{ fontSize: 'clamp(26px, 3.2vw, 36px)', margin: '12px 0 6px' }}>Three simple steps</h2>
+        <div className="uikit-steps-grid">
+          {STEPS.map((s) => (
+            <div key={s.num} className="uikit-feat-card">
+              <span
+                style={{
+                  width: 42,
+                  height: 42,
+                  borderRadius: 14,
+                  background: 'var(--card-dark-grad)',
+                  color: '#FFFFFF',
+                  fontWeight: 700,
+                  fontSize: 14,
+                  display: 'grid',
+                  placeItems: 'center',
+                }}
+              >
+                {s.num}
               </span>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="lp-section lp-about">
-        <span className="lp-pill">Official System Scope</span>
-        <h2 className="lp-title-sm">{PROJECT.title}</h2>
-        <p className="lp-sub">
-          Operated by the {PROJECT.operator} under <em>&ldquo;{PROGRAM_SLOGAN}&rdquo;</em>: free primary-care consultations, rapid blood
-          sugar screenings, blood pressure &amp; vision assessments, community vaccinations, and FEFO-verified medicine distribution.
-        </p>
-        <div className="lp-team">
-          {PROJECT.team.map((m) => (
-            <span key={m.name}>
-              <b>{m.name}</b>
-              <small>{m.role}</small>
-            </span>
+              <h3 style={{ margin: '6px 0 2px', fontSize: 18 }}>{s.title}</h3>
+              <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-3)', lineHeight: 1.5 }}>{s.text}</p>
+            </div>
           ))}
         </div>
       </section>
 
-      <footer className="lp-foot">
-        <Brand small />
-        <p>{PROGRAM_SLOGAN} — Municipal Health Office of {MUNICIPALITY}, Rizal.</p>
-        <p style={{ maxWidth: 780, margin: '8px auto', fontSize: 12, opacity: 0.85 }}>{NON_DIAGNOSTIC_DISCLAIMER}</p>
-        <small>© {new Date().getFullYear()} Municipality of {MUNICIPALITY}, Rizal</small>
+      <section className="uikit-cta-banner">
+        <div>
+          <h2>Ready to get started?</h2>
+          <p>Access Taytay Rolling Botika schedules, E-Pila, and your digital QR Health ID.</p>
+        </div>
+        <div className="btn-row">
+          <button
+            type="button"
+            className="btn"
+            style={{ background: '#FFFFFF', color: 'var(--navy-900)', fontWeight: 600 }}
+            onClick={() => onLogin('register')}
+          >
+            Create account
+          </button>
+          <button
+            type="button"
+            className="btn"
+            style={{ background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.32)', color: '#FFFFFF' }}
+            onClick={() => onLogin('login')}
+          >
+            Sign in
+          </button>
+        </div>
+      </section>
+
+      <footer
+        style={{
+          maxWidth: 1220,
+          margin: '0 auto',
+          padding: '20px 28px 36px',
+          borderTop: '1px solid var(--line)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 12,
+          fontSize: 13,
+          color: 'var(--muted)',
+        }}
+      >
+        <span>
+          © {new Date().getFullYear()} SMILECare • {PROJECT.operator}
+        </span>
+        <button type="button" className="link small" onClick={() => setHelpOpen(true)}>
+          <HelpCircle size={15} /> Need help?
+        </button>
       </footer>
 
-      <button type="button" className="lp-help" onClick={() => setHelp(true)} aria-label="Help">
-        <HelpCircle size={26} />
-      </button>
-
-      {help && (
-        <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setHelp(false)}>
-          <div className="lp-help-card" role="dialog" aria-modal="true" aria-label="Need help?">
-            <button type="button" className="icon-btn" onClick={() => setHelp(false)} aria-label="Close">
-              <X size={20} />
-            </button>
-            <h3>Municipal Health Office Support</h3>
-            <p>Reach the Taytay MHO SMILECare support desk:</p>
-            <ul>
+      {helpOpen && (
+        <div className="lp-help-scrim" onClick={() => setHelpOpen(false)}>
+          <div className="lp-help-card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <div className="lp-help-head">
+              <h3>Quick Help</h3>
+              <button type="button" aria-label="Close" onClick={() => setHelpOpen(false)}>
+                <X size={20} />
+              </button>
+            </div>
+            <ol>
               <li>
-                <b>Phone</b> {PROJECT.supportPhone}
+                <b>Sign in</b> with your email or username — your role opens automatically.
               </li>
               <li>
-                <b>Email</b> {PROJECT.supportEmail}
+                <b>New resident?</b> Tap Create account and upload one valid ID.
               </li>
               <li>
-                <b>Hours</b> {PROJECT.supportHours}
+                <b>Support:</b> {PROJECT.supportEmail} • {PROJECT.supportPhone}
               </li>
-              <li>
-                <b>Address</b> {PROJECT.supportAddress}
-              </li>
-            </ul>
+            </ol>
           </div>
         </div>
       )}

@@ -136,8 +136,8 @@ export default function AskSmile({
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask about Rolling Botika schedules or medicine availability…"
-          aria-label="Ask Smile Health Assistant"
+          placeholder="Ask about schedules, E-Pila, or medicines…"
+          aria-label="Ask Smile Assistant"
           autoFocus={compact}
         />
         <button className="send-btn" disabled={!input.trim() || busy} aria-label="Send">
@@ -154,11 +154,11 @@ export default function AskSmile({
     <div className="page rpage ask-page">
       <div className="page-head" style={{ flexWrap: 'wrap', gap: 10 }}>
         <div>
-          <h1 className="rtitle">Smile Health Assistant</h1>
-          <p>Non-diagnostic Rolling Botika schedule, E-Pila, and medicine availability guidance.</p>
+          <h1 className="rtitle">Smile Assistant</h1>
+          <p>Schedules, E-Pila, and medicine inquiries.</p>
         </div>
-        <span className="pill pill-no lg ask-warn">
-          <AlertTriangle size={14} /> NON-DIAGNOSTIC • CALL 911 FOR EMERGENCIES
+        <span className="status-pill good">
+          <AlertTriangle size={14} /> Guidance Only • Call 911 for Emergencies
         </span>
       </div>
       {chat}

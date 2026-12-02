@@ -4,7 +4,7 @@ import { apiRequest } from '../lib/api'
 import { loginWithServer, registerResidentWithServer, type Session } from '../lib/auth'
 import { Logo } from '../components/Layout'
 import { BARANGAYS } from '../lib/utils'
-import { MUNICIPALITY, NON_DIAGNOSTIC_DISCLAIMER, PROJECT } from '../config'
+import { MUNICIPALITY } from '../config'
 
 type Mode = 'login' | 'register' | 'forgot'
 
@@ -84,7 +84,7 @@ export default function Login({
     try {
       if (resetStep === 'email') {
         if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) {
-          throw new Error('Please enter a valid registered email address.')
+          throw new Error('Enter a valid email address.')
         }
         const resp = await apiRequest<{ ok: boolean; message: string; devVerificationCode?: string }>('/auth/forgot-password', {
           method: 'POST',
@@ -95,8 +95,8 @@ export default function Login({
         setResetCode('')
         setResetStep('code')
       } else {
-        if (resetCode.length !== 6) throw new Error('Enter the 6-digit verification code.')
-        if (f.password.length < 8) throw new Error('New password must be at least 8 characters.')
+        if (resetCode.length !== 6) throw new Error('Enter the 6-digit code.')
+        if (f.password.length < 8) throw new Error('Password must be at least 8 characters.')
         if (f.password !== f.confirm) throw new Error('Passwords do not match.')
         await apiRequest('/auth/reset-password', {
           method: 'POST',
@@ -105,10 +105,10 @@ export default function Login({
         })
         switchTo('login')
         set('identifier', f.email.trim())
-        setNotice('Your password has been updated. Sign in with your new password.')
+        setNotice('Password updated. Sign in below.')
       }
     } catch (ex: unknown) {
-      setErr(ex instanceof Error ? ex.message : 'Unable to process password reset.')
+      setErr(ex instanceof Error ? ex.message : 'Unable to reset password.')
     } finally {
       setBusy(false)
     }
@@ -120,23 +120,22 @@ export default function Login({
     setBusy(true)
     try {
       if (mode === 'login') {
-        if (!f.identifier.trim()) throw new Error('Please enter your email address or username.')
-        if (!f.password) throw new Error('Please enter your password.')
+        if (!f.identifier.trim()) throw new Error('Enter your email or username.')
+        if (!f.password) throw new Error('Enter your password.')
         const session = await loginWithServer(f.identifier.trim(), f.password, remember)
         onLogin(session)
         return
       }
 
-      // Strictly Resident Registration Only (MHO Staff accounts can ONLY be provisioned by an Administrator)
-      if (!f.name.trim()) throw new Error('Please enter your full legal name.')
-      if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) throw new Error('Please enter a valid email address.')
-      if (!f.birthdate) throw new Error('Please enter your date of birth.')
-      if (!f.contact.trim()) throw new Error('Please enter your mobile number.')
-      if (!f.address.trim()) throw new Error('Please enter your Taytay residential address.')
-      if (!doc) throw new Error('Please upload one valid government ID or barangay certificate.')
+      if (!f.name.trim()) throw new Error('Enter your full name.')
+      if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) throw new Error('Enter a valid email address.')
+      if (!f.birthdate) throw new Error('Select your date of birth.')
+      if (!f.contact.trim()) throw new Error('Enter your mobile number.')
+      if (!f.address.trim()) throw new Error('Enter your address.')
+      if (!doc) throw new Error('Upload one valid ID or barangay certificate.')
       if (f.password.length < 8) throw new Error('Password must be at least 8 characters.')
       if (f.password !== f.confirm) throw new Error('Passwords do not match.')
-      if (!agree) throw new Error('Please accept the RA 10173 Data Privacy consent notice to register.')
+      if (!agree) throw new Error('Accept the privacy notice to continue.')
 
       const session = await registerResidentWithServer({
         fullName: f.name.trim(),
@@ -153,27 +152,23 @@ export default function Login({
       })
       onLogin(session)
     } catch (ex: unknown) {
-      setErr(ex instanceof Error ? ex.message : 'Authentication failed.')
+      setErr(ex instanceof Error ? ex.message : 'Sign-in failed.')
     } finally {
       setBusy(false)
     }
   }
 
   const heading =
-    mode === 'login'
-      ? 'Sign in to SMILECare'
-      : mode === 'register'
-        ? 'Register as Taytay Resident'
-        : 'Reset your password'
+    mode === 'login' ? 'Welcome Back!' : mode === 'register' ? 'Create Account' : 'Reset Password'
 
   const subtitle =
     mode === 'login'
-      ? 'Unified portal — your authorized workspace is detected automatically upon sign-in.'
+      ? 'Please enter your details to continue.'
       : mode === 'register'
-        ? `Create your resident health profile for ${MUNICIPALITY}, Rizal. (MHO staff accounts are provisioned exclusively by the Administrator.)`
+        ? `Resident registration for ${MUNICIPALITY}, Rizal.`
         : resetStep === 'code'
-          ? `Enter the 6-digit verification code for ${f.email} and choose a new password.`
-          : 'Enter your registered email address to receive a 6-digit verification code.'
+          ? `Enter the 6-digit code sent to ${f.email}.`
+          : 'Enter your email to receive a reset code.'
 
   return (
     <div className="auth-page">
@@ -185,22 +180,17 @@ export default function Login({
         <section
           className="auth-hero"
           style={{
-            backgroundImage:
-              'linear-gradient(160deg, rgba(11, 53, 92, 0.92) 0%, rgba(15, 76, 129, 0.88) 65%, rgba(13, 148, 136, 0.85) 100%), url(/images/community-consultation.webp)',
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
+            background: 'linear-gradient(155deg, #0B2F47 0%, #006398 55%, #2A9FD8 100%)',
           }}
         >
           <Logo light />
           <div className="auth-hero-copy">
-            <h2>Serbisyong May Ngiti!</h2>
-            <p>
-              Official Rolling Botika Mobile Health &amp; Pharmacy Information System of the {PROJECT.operator}.
-            </p>
+            <h2>Your health journey starts here.</h2>
+            <p>Connect with Taytay&apos;s Rolling Botika and health services wherever you are.</p>
           </div>
           <blockquote>
-            <p>&ldquo;Hindi na kailangang pumila nang matagal. Malaking tulong sa aming seniors at pamilya sa Taytay.&rdquo;</p>
-            <cite>— Aling Maria, Brgy. Dolores</cite>
+            <p>&ldquo;Hindi na kailangang pumila nang matagal. Malaking tulong sa aming seniors.&rdquo;</p>
+            <cite>— Aling Lorna, Brgy. Dolores</cite>
           </blockquote>
         </section>
 
@@ -212,7 +202,7 @@ export default function Login({
             <form className="stack" onSubmit={handleForgotSubmit} noValidate>
               {resetStep === 'email' ? (
                 <label className="input-field">
-                  <span>Registered email address</span>
+                  <span>Email address</span>
                   <input
                     type="email"
                     value={f.email}
@@ -225,11 +215,11 @@ export default function Login({
                 <>
                   {devCodeHint && (
                     <div className="alert alert-ok" role="status">
-                      Verification code issued: <b className="mono">{devCodeHint}</b>
+                      Reset code: <b className="mono">{devCodeHint}</b>
                     </div>
                   )}
                   <label className="input-field">
-                    <span>6-digit verification code</span>
+                    <span>6-digit code</span>
                     <input
                       inputMode="numeric"
                       maxLength={6}
@@ -250,12 +240,12 @@ export default function Login({
                     />
                   </label>
                   <label className="input-field">
-                    <span>Confirm new password</span>
+                    <span>Confirm password</span>
                     <input
                       type="password"
                       value={f.confirm}
                       onChange={(e) => set('confirm', e.target.value)}
-                      placeholder="Re-enter new password"
+                      placeholder="Re-enter password"
                       autoComplete="new-password"
                     />
                   </label>
@@ -269,29 +259,29 @@ export default function Login({
               )}
 
               <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
-                {resetStep === 'email' ? 'Send Verification Code' : 'Update Password'}
+                {resetStep === 'email' ? 'Send reset code' : 'Update password'}
               </button>
               <button type="button" className="btn btn-ghost btn-block" onClick={() => switchTo('login')}>
-                Back to Sign In
+                Back to sign in
               </button>
             </form>
           ) : (
             <form onSubmit={handleMainSubmit} noValidate>
               {mode === 'login' ? (
                 <label className="input-field">
-                  <span>Email address or username</span>
+                  <span>Email address</span>
                   <input
                     id="login-identifier"
                     value={f.identifier}
                     onChange={(e) => set('identifier', e.target.value)}
-                    placeholder="name@example.com or username"
+                    placeholder="you@example.com"
                     autoComplete="username"
                   />
                 </label>
               ) : (
                 <>
                   <label className="input-field">
-                    <span>Full legal name</span>
+                    <span>Full name</span>
                     <input
                       value={f.name}
                       onChange={(e) => set('name', e.target.value)}
@@ -334,28 +324,28 @@ export default function Login({
                       />
                     </label>
                     <label className="input-field">
-                      <span>Priority Sector (Optional)</span>
+                      <span>Priority lane</span>
                       <select value={f.priority} onChange={(e) => set('priority', e.target.value)}>
-                        <option value="NONE">Regular Resident</option>
-                        <option value="SENIOR">Senior Citizen (RA 9994)</option>
-                        <option value="PWD">Person with Disability (RA 10754)</option>
-                        <option value="PREGNANT">Pregnant / Maternal</option>
+                        <option value="NONE">Regular</option>
+                        <option value="SENIOR">Senior Citizen</option>
+                        <option value="PWD">PWD</option>
+                        <option value="PREGNANT">Pregnant</option>
                       </select>
                     </label>
                   </div>
                   <label className="input-field">
-                    <span>Complete Taytay Address</span>
+                    <span>Address</span>
                     <input
                       value={f.address}
                       onChange={(e) => set('address', e.target.value)}
-                      placeholder="House/Blk/Lot, Street, Purok"
+                      placeholder="House no., street, purok"
                     />
                   </label>
                   <label className="upload">
                     <Upload size={20} />
                     <span>
-                      <b>{doc ? doc.name : 'Upload valid government ID or barangay certificate'}</b>
-                      <small>{doc ? 'Tap to replace file' : 'Reviewed by Taytay Municipal Health Office'}</small>
+                      <b>{doc ? doc.name : 'Upload valid ID or barangay certificate'}</b>
+                      <small>{doc ? 'Tap to replace' : 'Photo or PDF'}</small>
                     </span>
                     <input
                       type="file"
@@ -404,9 +394,8 @@ export default function Login({
                     />
                   </label>
                   <label className="check">
-                    <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I consent to the
-                    processing of my personal and health data by the Municipality of {MUNICIPALITY}, Rizal in accordance with{' '}
-                    <b>RA 10173 (Data Privacy Act of 2012)</b> and <b>RA 11223 (Universal Health Care Act)</b>.
+                    <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I agree to the
+                    Data Privacy Act (RA 10173) notice.
                   </label>
                 </>
               )}
@@ -414,7 +403,7 @@ export default function Login({
               {mode === 'login' && (
                 <div className="auth-row">
                   <label className="check">
-                    <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Keep me signed in
+                    <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Remember me
                   </label>
                   <button type="button" className="link" onClick={() => switchTo('forgot')}>
                     Forgot Password?
@@ -435,7 +424,7 @@ export default function Login({
 
               <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
                 <ShieldCheck size={18} />
-                {busy ? 'Authenticating…' : mode === 'login' ? 'Sign In Securely' : 'Submit Resident Registration'}
+                {busy ? 'Signing in…' : mode === 'login' ? 'Sign in securely' : 'Create account'}
               </button>
             </form>
           )}
@@ -443,9 +432,9 @@ export default function Login({
           <p className="auth-switch">
             {mode === 'login' ? (
               <>
-                Taytay resident without an account?{' '}
+                New to SMILECare?{' '}
                 <button type="button" className="link" onClick={() => switchTo('register')}>
-                  Register as Resident
+                  Create an account
                 </button>
               </>
             ) : (
@@ -456,10 +445,6 @@ export default function Login({
                 </button>
               </>
             )}
-          </p>
-
-          <p className="muted small" style={{ marginTop: 14, fontSize: 11.5, lineHeight: 1.4 }}>
-            {NON_DIAGNOSTIC_DISCLAIMER}
           </p>
         </section>
       </div>

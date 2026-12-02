@@ -60,8 +60,8 @@ export default function StaffPage({ session }: { session: Session }) {
   return (
     <div className="page">
       <PageHead
-        title="MHO Staff & Role-Based Access Control"
-        subtitle="Provision Municipal Health Office personnel, assign authoritative roles, and manage Resident IT support."
+        title="Staff & Roles"
+        subtitle="Manage personnel accounts and support tickets."
         actions={
           !readOnly && (
             <button
@@ -73,7 +73,7 @@ export default function StaffPage({ session }: { session: Session }) {
                 })
               }}
             >
-              <Icon name="add" /> Provision Staff Account
+              <Icon name="add" /> Add Staff
             </button>
           )
         }

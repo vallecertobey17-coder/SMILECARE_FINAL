@@ -67,8 +67,8 @@ export default function RProfile() {
     <div className="page rpage">
       <div className="page-head">
         <div>
-          <h1 className="rtitle">Profile and QR Health ID</h1>
-          <p>Present your signed Digital Health ID Pass at any Taytay Rolling Botika stop.</p>
+          <h1 className="rtitle">Profile &amp; QR ID</h1>
+          <p>Your digital Health ID pass.</p>
         </div>
       </div>
       <div className="profile-grid">
@@ -79,7 +79,7 @@ export default function RProfile() {
               <b>{resident.name}</b>
               <small>
                 {verified
-                  ? `Verified resident since ${new Date((resident.verifiedAt ?? resident.registered) + 'T00:00:00').getFullYear()}`
+                  ? `Verified • Brgy. ${resident.barangay}`
                   : 'Verification pending'}
               </small>
               <code>{resident.healthId}</code>
@@ -90,13 +90,13 @@ export default function RProfile() {
           </div>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
             <button type="button" className="btn btn-white sm" onClick={() => setSunlightOpen(true)}>
-              <Maximize2 size={15} /> Full-Screen Sunlight QR Pass
+              <Maximize2 size={15} /> Fullscreen QR Pass
             </button>
           </div>
-          <p className="id-cap">Cryptographically signed MHO QR Health ID</p>
+          <p className="id-cap">Scan at any Rolling Botika stop</p>
           <div className="id-foot">
-            <span>Municipality of {MUNICIPALITY} • SMILECare Health ID</span>
-            <span className={`pill ${verified ? 'pill-ok' : 'pill-wait'}`}>{verified ? 'VERIFIED RESIDENT' : resident.status}</span>
+            <span>{MUNICIPALITY} • SMILECare ID</span>
+            <span className={`pill ${verified ? 'pill-ok' : 'pill-wait'}`}>{verified ? 'VERIFIED' : resident.status}</span>
           </div>
         </section>
 

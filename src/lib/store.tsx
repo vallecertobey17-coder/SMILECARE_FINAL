@@ -992,7 +992,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
               body: r.body,
               category: catMap[String(r.category)] || 'ADVISORY',
               barangay: r.barangay || null,
-              imageUrl: r.imageUrl || '/images/rolling-botika-outreach.webp',
+              imageUrl: r.imageUrl || undefined,
               isPinned: Boolean(r.isPinned ?? true),
             },
           })

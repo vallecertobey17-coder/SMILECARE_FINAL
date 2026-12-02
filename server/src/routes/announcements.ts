@@ -58,7 +58,7 @@ announcementsRouter.post('/', requireAuth, requireRole('ADMIN'), async (req, res
       d.body.trim(),
       d.category || 'ADVISORY',
       d.barangay || null,
-      d.imageUrl || '/images/rolling-botika-outreach.webp',
+      d.imageUrl || null,
       d.ctaLabel || 'View Details',
       d.ctaRoute || 'my-announcements',
       d.isPinned ? 1 : 0,

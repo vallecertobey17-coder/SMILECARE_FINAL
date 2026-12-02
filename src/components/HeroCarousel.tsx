@@ -8,7 +8,6 @@ interface SlideItem {
   badge: string
   title: string
   description: string
-  imageUrl: string
   ctaLabel: string
   ctaRoute: string
 }
@@ -16,30 +15,26 @@ interface SlideItem {
 const DEFAULT_SLIDES: SlideItem[] = [
   {
     id: 'default-botika',
-    badge: 'Taytay Rolling Botika',
-    title: 'Primary Healthcare & Free Essential Medicines in Your Barangay',
-    description:
-      'Operated by the Municipal Health Office of Taytay under "Serbisyong May Ngiti!" — check live stops, medicine stock, and join E-Pila.',
-    imageUrl: '/images/rolling-botika-outreach.webp',
-    ctaLabel: 'View Schedule & Map',
+    badge: 'Rolling Botika',
+    title: 'Free Medicines & Check-Ups in Your Barangay',
+    description: 'View today’s mobile stops, check stock, and join the live E-Pila queue.',
+    ctaLabel: 'View Schedule',
     ctaRoute: 'my-schedule',
   },
   {
     id: 'default-consult',
-    badge: 'Primary Care Consultations',
-    title: 'Free Blood Pressure, Blood Sugar & Physician Check-Ups',
-    description: 'Pre-book a 30-minute consultation slot and keep your vital signs and medical assessments safe in one digital record.',
-    imageUrl: '/images/community-consultation.webp',
-    ctaLabel: 'Book Consultation',
+    badge: 'Primary Care',
+    title: 'Book Blood Pressure & Sugar Screenings',
+    description: 'Reserve a time slot and keep your vitals in one digital health card.',
+    ctaLabel: 'Book Visit',
     ctaRoute: 'my-booking',
   },
   {
     id: 'default-vacc',
-    badge: 'Community Immunization',
-    title: 'Flu, Pneumococcal & Maternal Vaccinations Closer to Home',
-    description: 'Track completed doses and upcoming immunization reminders across Taytay Barangay Health Stations.',
-    imageUrl: '/images/vaccination-drive.webp',
-    ctaLabel: 'View Health History',
+    badge: 'Immunization',
+    title: 'Community Vaccinations Closer to Home',
+    description: 'Track completed doses and upcoming schedules at barangay health stations.',
+    ctaLabel: 'Health History',
     ctaRoute: 'my-history',
   },
 ]
@@ -56,16 +51,13 @@ export function HeroCarousel({
   const slides = useMemo<SlideItem[]>(() => {
     const pinned = announcements
       .filter((a) => a.isPinned)
-      .slice(0, 3)
-      .map((a, idx) => ({
+      .slice(0, 2)
+      .map((a) => ({
         id: `ann-${a.id}`,
-        badge: a.barangay ? `MHO • Brgy. ${a.barangay}` : `MHO ${a.category}`,
+        badge: a.barangay ? `Brgy. ${a.barangay}` : a.category,
         title: a.title,
-        description: a.summary || a.body.slice(0, 175),
-        imageUrl:
-          a.imageUrl ||
-          DEFAULT_SLIDES[idx % DEFAULT_SLIDES.length].imageUrl,
-        ctaLabel: a.ctaLabel || 'Read Advisory',
+        description: (a.summary || a.body).slice(0, 110),
+        ctaLabel: a.ctaLabel || 'View Update',
         ctaRoute: a.ctaRoute || 'my-announcements',
       }))
 
@@ -74,16 +66,10 @@ export function HeroCarousel({
       .slice(0, 2)
       .map((s) => ({
         id: `sched-${s.id}`,
-        badge: s.status === 'ONGOING' ? `Live Today • Brgy. ${s.barangay}` : `Upcoming • ${fmtDate(s.date)}`,
-        title: `${s.name} at ${s.location}`,
-        description: `Operating ${s.start} – ${s.end} in Barangay ${s.barangay || 'Taytay'}. ${Math.max(0, s.capacity - s.booked)} slots remaining.`,
-        imageUrl:
-          /vaccin/i.test(s.name)
-            ? '/images/vaccination-drive.webp'
-            : /consult|sugar|bp|vital/i.test(s.name)
-              ? '/images/community-consultation.webp'
-              : '/images/rolling-botika-outreach.webp',
-        ctaLabel: 'Join E-Pila / Book',
+        badge: s.status === 'ONGOING' ? `Live • Brgy. ${s.barangay}` : fmtDate(s.date),
+        title: `${s.name} — ${s.location}`,
+        description: `${s.start}–${s.end} • ${Math.max(0, s.capacity - s.booked)} slots open`,
+        ctaLabel: 'Join E-Pila',
         ctaRoute: 'my-booking',
       }))
 
@@ -113,7 +99,7 @@ export function HeroCarousel({
     <section
       className="hero-carousel"
       aria-roledescription="carousel"
-      aria-label="Taytay Rolling Botika Featured Announcements"
+      aria-label="Featured Health Updates"
       tabIndex={0}
       onMouseEnter={() => setHoverPaused(true)}
       onMouseLeave={() => setHoverPaused(false)}
@@ -137,40 +123,30 @@ export function HeroCarousel({
         touchStartX.current = null
       }}
     >
-      <img
-        key={current.imageUrl}
-        src={current.imageUrl}
-        alt={current.title}
-        width={1280}
-        height={714}
-        loading="eager"
-        className="hero-slide-img"
-      />
-      <div className="hero-scrim" />
-
       <div className="hero-slide-content">
         <span className="hero-badge">{current.badge}</span>
         <h2>{current.title}</h2>
         <p>{current.description}</p>
         <div style={{ marginTop: 6 }}>
           <button
-            className="btn"
-            style={{ background: '#FFFFFF', color: '#0F4C81', fontWeight: 700 }}
+            type="button"
+            className="btn sm"
+            style={{ background: '#FFFFFF', color: 'var(--navy-900)', fontWeight: 600 }}
             onClick={() => onNavigate(current.ctaRoute)}
           >
-            {current.ctaLabel} <ChevronRight size={18} />
+            {current.ctaLabel} <ChevronRight size={16} />
           </button>
         </div>
       </div>
 
       <div className="hero-controls">
-        <div className="hero-dots" role="tablist" aria-label="Slide navigation">
+        <div className="hero-dots" role="tablist" aria-label="Slides">
           {slides.map((s, idx) => (
             <button
               key={s.id}
               role="tab"
               aria-selected={idx === safeIdx}
-              aria-label={`Slide ${idx + 1}: ${s.title}`}
+              aria-label={`Slide ${idx + 1}`}
               className={`hero-dot ${idx === safeIdx ? 'active' : ''}`}
               onClick={() => setIndex(idx)}
             />
@@ -184,13 +160,13 @@ export function HeroCarousel({
             aria-label={paused ? 'Play slideshow' : 'Pause slideshow'}
             onClick={() => setPaused((p) => !p)}
           >
-            {paused ? <Play size={16} /> : <Pause size={16} />}
+            {paused ? <Play size={15} /> : <Pause size={15} />}
           </button>
           <button type="button" className="hero-ctrl-btn" aria-label="Previous slide" onClick={prev}>
-            <ChevronLeft size={18} />
+            <ChevronLeft size={17} />
           </button>
           <button type="button" className="hero-ctrl-btn" aria-label="Next slide" onClick={next}>
-            <ChevronRight size={18} />
+            <ChevronRight size={17} />
           </button>
         </div>
       </div>

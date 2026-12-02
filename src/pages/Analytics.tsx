@@ -130,15 +130,15 @@ export default function Analytics({ session }: { session: Session }) {
 
     win.document.write(`<!doctype html><html><head><title>SMILECare MHO Analytics Report</title>
       <style>
-        body { font-family: Inter, Arial, sans-serif; padding: 24px; color: #0f172a; }
-        h1 { color: #0F4C81; font-size: 20px; margin-bottom: 4px; }
-        h2 { color: #0F4C81; font-size: 15px; margin-top: 22px; }
+        body { font-family: Poppins, Arial, sans-serif; padding: 24px; color: #0B2F47; }
+        h1 { color: #006398; font-size: 20px; margin-bottom: 4px; }
+        h2 { color: #006398; font-size: 15px; margin-top: 22px; }
         table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
-        th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
-        th { background: #f1f5f9; }
+        th, td { border: 1px solid #CFE8FB; padding: 8px; text-align: left; }
+        th { background: #EEF7FD; }
       </style></head><body>
       <h1>Taytay Municipal Health Office — SMILECare Executive Analytics Report</h1>
-      <p style="font-size:12px;color:#475569">Generated ${new Date().toLocaleString()} by ${session.name} (${session.role})</p>
+      <p style="font-size:12px;color:#2B6285">Generated ${new Date().toLocaleString()} by ${session.name} (${session.role})</p>
       ${brgyRows ? `<h2>Barangay Health & Demographics Summary</h2><table><thead><tr><th>Barangay</th><th>Residents</th><th>Consultations</th><th>Elevated Vitals</th><th>Vaccinations</th></tr></thead><tbody>${brgyRows}</tbody></table>` : ''}
       ${invRows ? `<h2>WHO/FDA ABC-VEN & 30-Day Movement Velocity</h2><table><thead><tr><th>Medicine</th><th>ABC / VEN</th><th>30d Dispensed</th><th>Movement Class</th></tr></thead><tbody>${invRows}</tbody></table>` : ''}
       <script>window.onload = () => { window.print(); }</script>
@@ -150,7 +150,7 @@ export default function Analytics({ session }: { session: Session }) {
     <div className="page">
       <PageHead
         title="Analytics & Reports"
-        subtitle={`Role-scoped intelligence (${session.role}) — FEFO watchlists, ABC-VEN pharmacy classification, barangay health mapping, and live gateway telemetry.`}
+        subtitle="Health trends, stock movement, and system telemetry."
         actions={
           <div className="btn-row">
             {canInventory && (
@@ -159,7 +159,7 @@ export default function Analytics({ session }: { session: Session }) {
               </button>
             )}
             <button type="button" className="btn btn-primary" onClick={exportPrintablePdf}>
-              <FileText size={16} /> Printable PDF Report
+              <FileText size={16} /> PDF Report
             </button>
           </div>
         }
@@ -168,17 +168,17 @@ export default function Analytics({ session }: { session: Session }) {
       <div className="tabs" role="tablist">
         {canHealth && (
           <button role="tab" aria-selected={tab === 'overview'} className={tab === 'overview' ? 'on' : ''} onClick={() => setTab('overview')}>
-            Health &amp; Barangay Overview
+            Overview
           </button>
         )}
         {canInventory && (
           <button role="tab" aria-selected={tab === 'inventory'} className={tab === 'inventory' ? 'on' : ''} onClick={() => setTab('inventory')}>
-            ABC-VEN &amp; FEFO Analytics
+            Inventory
           </button>
         )}
         {canHealth && (
           <button role="tab" aria-selected={tab === 'map'} className={tab === 'map' ? 'on' : ''} onClick={() => setTab('map')}>
-            Health Mapping
+            Barangay Map
           </button>
         )}
         {canHealth && (

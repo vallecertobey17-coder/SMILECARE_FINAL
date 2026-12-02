@@ -217,16 +217,16 @@ export default function Inventory({ session }: { session: Session }) {
   return (
     <div className="page">
       <PageHead
-        title="Medicine Inventory & FEFO Batch Control"
-        subtitle="WHO / FDA AO 2013-0027 compliant batch tracking, ABC-VEN classification, and immutable stock movement ledger."
+        title="Medicine Inventory"
+        subtitle="Batch stock, expiry tracking, and stock movements."
       />
 
       <div className="stats stats-3">
         <StatCard
           icon={<Icon name="pill" />}
-          label="Active Formulary"
+          label="Active Medicines"
           value={data.medicines.length}
-          note={`${fmtNum(totalUnits)} unexpired FEFO units`}
+          note={`${fmtNum(totalUnits)} units in stock`}
           onClick={() => setStatus('')}
           active={status === ''}
         />
@@ -235,16 +235,16 @@ export default function Inventory({ session }: { session: Session }) {
           tone="amber"
           label="Low / Out of Stock"
           value={lowCount}
-          note={lowCount > 0 ? 'Below MHO reorder threshold' : 'All items above reorder level'}
+          note={lowCount > 0 ? 'Needs restock' : 'Stock healthy'}
           onClick={() => setStatus('LOW STOCK')}
           active={status === 'LOW STOCK'}
         />
         <StatCard
           icon={<Icon name="stat-x" />}
           tone="orange"
-          label="Near-Expiry / Quarantined"
+          label="Near-Expiry"
           value={expCount}
-          note="90-day FEFO watchlist & quarantined lots"
+          note="90-day watchlist"
           onClick={() => setStatus('EXPIRING SOON')}
           active={status === 'EXPIRING SOON'}
         />
@@ -252,19 +252,19 @@ export default function Inventory({ session }: { session: Session }) {
 
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={view === 'central'} className={view === 'central' ? 'on' : ''} onClick={() => setView('central')}>
-          Formulary &amp; FEFO Batches
+          Medicines &amp; Batches
         </button>
         <button role="tab" aria-selected={view === 'units'} className={view === 'units' ? 'on' : ''} onClick={() => setView('units')}>
           Rolling Botika Units
         </button>
         <button role="tab" aria-selected={view === 'orders'} className={view === 'orders' ? 'on' : ''} onClick={() => setView('orders')}>
-          Suppliers &amp; Orders
+          Orders
           {data.orders.filter((o) => o.status === 'REQUESTED').length > 0 && (
             <span className="count">{data.orders.filter((o) => o.status === 'REQUESTED').length}</span>
           )}
         </button>
         <button role="tab" aria-selected={view === 'ledger'} className={view === 'ledger' ? 'on' : ''} onClick={() => setView('ledger')}>
-          <History size={15} style={{ verticalAlign: 'middle', marginRight: 5 }} /> Stock History &amp; Audit Ledger
+          <History size={15} style={{ verticalAlign: 'middle', marginRight: 5 }} /> Stock Ledger
         </button>
       </div>
 

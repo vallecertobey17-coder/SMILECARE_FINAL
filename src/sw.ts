@@ -41,18 +41,24 @@ registerRoute(
   })
 )
 
-// 4. Static Healthcare Images, Icons & Google Fonts: CacheFirst (30-day expiration)
+// 4. Same-Origin Images, Icons & Google Fonts: CacheFirst (never trap cross-origin map tiles)
 registerRoute(
   ({ url, request }) =>
-    request.destination === 'image' ||
-    request.destination === 'font' ||
-    url.pathname.startsWith('/images/') ||
-    url.pathname.startsWith('/icons/'),
+    (url.origin === self.location.origin &&
+      (request.destination === 'image' ||
+        request.destination === 'font' ||
+        url.pathname.startsWith('/images/') ||
+        url.pathname.startsWith('/icons/'))) ||
+    url.hostname.endsWith('fonts.gstatic.com'),
   new CacheFirst({
-    cacheName: 'smilecare-static-media-v2',
+    cacheName: 'smilecare-static-media-v3',
     plugins: [new ExpirationPlugin({ maxEntries: 100, maxAgeSeconds: 30 * 24 * 3600 })],
   })
 )
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.delete('smilecare-static-media-v2').catch(() => undefined))
+})
 
 // 5. Controlled Update Activation (Only skipWaiting when explicitly confirmed by client after outbox is empty)
 self.addEventListener('message', (event) => {

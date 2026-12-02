@@ -26,7 +26,7 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <div className="auth-page" role="alert">
         <div className="card narrow stack" style={{ textAlign: 'center', padding: 32 }}>
-          <div style={{ margin: '0 auto', color: '#DC2626' }}>
+          <div style={{ margin: '0 auto', color: '#0B2F47' }}>
             <AlertTriangle size={42} />
           </div>
           <h2>Something interrupted this screen</h2>

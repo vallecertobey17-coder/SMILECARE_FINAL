@@ -21,38 +21,38 @@ export function SunlightQrModal({
   if (!open) return null
 
   return (
-    <div className="sunlight-qr-overlay" role="dialog" aria-modal="true" aria-label="Full-Screen Sunlight QR Health ID Pass">
+    <div className="sunlight-qr-overlay" role="dialog" aria-modal="true" aria-label="QR Health ID Pass">
       <button
         type="button"
-        className="btn btn-outline"
-        style={{ position: 'absolute', top: 20, right: 20, background: '#FFFFFF', color: '#0F172A' }}
+        className="btn btn-outline sm"
+        style={{ position: 'absolute', top: 20, right: 20 }}
         onClick={onClose}
       >
-        <X size={18} /> Close Pass
+        <X size={16} /> Close
       </button>
 
       <div className="sunlight-qr-frame">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, color: '#0F4C81', fontWeight: 800, marginBottom: 8 }}>
-          <ShieldCheck size={20} /> TAYTAY MHO • SMILECare ID
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, color: 'var(--blue-600)', fontWeight: 700, marginBottom: 8 }}>
+          <ShieldCheck size={19} /> SMILECare Health ID
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '12px 0' }}>
-          <QR value={signedQrPayload || healthId} size={250} />
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0' }}>
+          <QR value={signedQrPayload || healthId} size={240} />
         </div>
 
-        <h2 style={{ margin: '8px 0 4px', fontSize: 22, color: '#0F172A' }}>{residentName}</h2>
-        <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 18, fontWeight: 800, letterSpacing: '0.04em', color: '#0F4C81' }}>
+        <h2 style={{ margin: '8px 0 4px', fontSize: 21, color: 'var(--navy-900)' }}>{residentName}</h2>
+        <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 17, fontWeight: 700, letterSpacing: '0.04em', color: 'var(--blue-600)' }}>
           {healthId}
         </div>
-        <div style={{ marginTop: 8 }}>
+        <div style={{ marginTop: 10 }}>
           <span className={`status-pill ${verified ? 'good' : 'warn'}`}>
-            {verified ? 'VERIFIED RESIDENT' : 'PENDING VERIFICATION'} • Brgy. {barangay}
+            {verified ? 'Verified' : 'Pending'} • Brgy. {barangay}
           </span>
         </div>
       </div>
 
-      <p style={{ marginTop: 18, fontSize: 13, color: '#334155', maxWidth: 340 }}>
-        <Sun size={15} style={{ verticalAlign: 'middle' }} /> High-contrast outdoor mode active — present this screen to Rolling Botika staff for rapid optical scanning.
+      <p style={{ marginTop: 16, fontSize: 13, color: 'var(--ink-3)' }}>
+        <Sun size={14} style={{ verticalAlign: 'middle' }} /> Show this QR pass at the counter.
       </p>
     </div>
   )

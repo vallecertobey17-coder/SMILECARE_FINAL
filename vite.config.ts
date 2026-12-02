@@ -32,7 +32,7 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'any',
-        theme_color: '#0F4C81',
+        theme_color: '#006398',
         background_color: '#F8FAFC',
         categories: ['medical', 'health', 'government'],
         icons: [

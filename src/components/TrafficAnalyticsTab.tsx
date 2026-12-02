@@ -193,7 +193,7 @@ export function TrafficAnalyticsTab() {
         <section className="card stack">
           <h4>Request Throughput Time-Series ({range})</h4>
           <svg viewBox="0 0 600 150" style={{ width: '100%', height: 150, background: '#F8FAFC', borderRadius: 12, border: '1px solid var(--border-slate)' }}>
-            <polyline fill="none" stroke="#0F4C81" strokeWidth="3" points={svgPoints} />
+            <polyline fill="none" stroke="#006398" strokeWidth="3" points={svgPoints} />
             {timeSeries.map((b, idx) => {
               const x = timeSeries.length > 1 ? (idx / (timeSeries.length - 1)) * 560 + 20 : 300
               const y = 130 - (Number(b.requests) / maxBucketReq) * 105

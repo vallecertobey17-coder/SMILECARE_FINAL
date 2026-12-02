@@ -157,33 +157,33 @@ export default function Dispensing({ session }: { session: Session }) {
   return (
     <div className="page">
       <PageHead
-        title="FEFO Medicine Dispensing"
-        subtitle="Row-locked First-Expiry, First-Out (FEFO) batch allocation with eligibility verification, cooldown checks, and immutable ledger logging."
+        title="Medicine Dispensing"
+        subtitle="Verify resident QR pass and release earliest-expiring stock."
       />
 
       <div className="stats stats-3">
         <StatCard
           icon={<ClipboardCheck size={24} />}
-          label="Completed Releases"
+          label="Releases"
           value={data.dispensings.length}
-          note={`${data.dispensings.filter((d) => d.date.startsWith(isoDate())).length} released today`}
+          note={`${data.dispensings.filter((d) => d.date.startsWith(isoDate())).length} today`}
           onClick={() => setTab('records')}
           active={tab === 'records'}
         />
         <StatCard
           icon={<Hourglass size={24} />}
           tone="amber"
-          label="Resident Pre-Orders"
+          label="Pre-Orders"
           value={requests.length}
-          note="Awaiting pickup release"
+          note="Ready for pickup"
           onClick={() => setTab('van')}
           active={false}
         />
         <StatCard
           icon={<History size={24} />}
-          label="Immutable Stock Ledger"
-          value="Live Audit"
-          note="Every -/+ delta tracked"
+          label="Stock Ledger"
+          value="Audit"
+          note="Every release logged"
           onClick={() => setTab('ledger')}
           active={tab === 'ledger'}
         />
@@ -192,33 +192,33 @@ export default function Dispensing({ session }: { session: Session }) {
       <div className="tabs" role="tablist">
         {canDispense && (
           <button role="tab" aria-selected={tab === 'van'} className={tab === 'van' ? 'on' : ''} onClick={() => setTab('van')}>
-            <Columns2 size={15} style={{ verticalAlign: 'middle', marginRight: 5 }} /> Field Van &amp; FEFO Counter
+            <Columns2 size={15} style={{ verticalAlign: 'middle', marginRight: 5 }} /> Counter
           </button>
         )}
         <button role="tab" aria-selected={tab === 'records'} className={tab === 'records' ? 'on' : ''} onClick={() => setTab('records')}>
-          Dispensing Transactions ({data.dispensings.length})
+          Releases ({data.dispensings.length})
         </button>
         <button role="tab" aria-selected={tab === 'ledger'} className={tab === 'ledger' ? 'on' : ''} onClick={() => setTab('ledger')}>
-          <History size={15} style={{ verticalAlign: 'middle', marginRight: 5 }} /> Stock History &amp; Audit Ledger
+          <History size={15} style={{ verticalAlign: 'middle', marginRight: 5 }} /> Stock Ledger
         </button>
       </div>
 
       {lastReceipt && (
-        <section className="card" style={{ borderLeft: '4px solid var(--status-healthy)', background: '#F0FDF4' }} role="status">
+        <section className="card" style={{ borderLeft: '4px solid var(--blue-600)', background: 'var(--blue-50)' }} role="status">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
             <div>
-              <b style={{ color: 'var(--status-healthy-fg)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <CheckCircle2 size={18} /> Dispense Receipt {lastReceipt.txRef} — {lastReceipt.residentName}
+              <b style={{ color: 'var(--navy-900)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <CheckCircle2 size={18} /> Released {lastReceipt.txRef} — {lastReceipt.residentName}
               </b>
               {lastReceipt.queuedOffline ? (
-                <p className="small" style={{ margin: '4px 0 0' }}>
-                  Signed with SHA-256 and saved in IndexedDB outbox. Will apply FEFO delta automatically upon reconnect.
+                <p className="small" style={{ margin: '4px 0 0', color: 'var(--ink-3)' }}>
+                  Saved offline — syncs automatically when online.
                 </p>
               ) : (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
                   {lastReceipt.receipts.map((r) => (
                     <span key={r.ledgerId} className="delta-badge neg">
-                      {r.quantityDelta} {r.medicineName} • Batch {r.batchNumber} (Exp {r.expiryDate}): {r.balanceBefore} → {r.balanceAfter}
+                      {r.quantityDelta} {r.medicineName} • {r.batchNumber}: {r.balanceBefore} → {r.balanceAfter}
                     </span>
                   ))}
                 </div>
@@ -242,13 +242,13 @@ export default function Dispensing({ session }: { session: Session }) {
               <section className="card stack">
                 <div className="card-head">
                   <h3>
-                    <QrCode size={18} style={{ verticalAlign: 'middle' }} /> Scan QR / Select Queue
+                    <QrCode size={18} style={{ verticalAlign: 'middle' }} /> Scan / Find Resident
                   </h3>
                 </div>
                 <button type="button" className="btn btn-primary btn-block" onClick={() => setQrModalOpen(true)}>
-                  <QrCode size={18} /> Open Optical QR Scanner
+                  <QrCode size={18} /> Scan QR Pass
                 </button>
-                <Field label="Or search Health ID / Resident Name">
+                <Field label="Health ID or Name">
                   <input
                     list="disp-resident-datalist"
                     value={residentQ}
@@ -351,10 +351,8 @@ export default function Dispensing({ session }: { session: Session }) {
             <section className="card stack">
               <div className="card-head">
                 <div>
-                  <h3>One-Tap Atomic FEFO Dispensing</h3>
-                  <p className="muted small">
-                    Automatically locks and deducts earliest-expiring unexpired batch (<span className="mono">SELECT … FOR UPDATE</span>).
-                  </p>
+                  <h3>Dispense Medicine</h3>
+                  <p className="muted small">Earliest-expiring batch is selected automatically.</p>
                 </div>
               </div>
 
@@ -368,19 +366,18 @@ export default function Dispensing({ session }: { session: Session }) {
                     <span className={`status-pill ${resident.status === 'APPROVED' ? 'good' : 'warn'}`}>{resident.status}</span>
                   </div>
                   <small>
-                    Barangay {resident.barangay}
-                    {resident.priorityCategory && resident.priorityCategory !== 'NONE' ? ` • Priority: ${resident.priorityCategory}` : ''}
-                    {resident.birthdate ? ` • Born ${resident.birthdate}` : ''}
+                    Brgy. {resident.barangay}
+                    {resident.priorityCategory && resident.priorityCategory !== 'NONE' ? ` • ${resident.priorityCategory}` : ''}
                   </small>
                 </div>
               ) : (
                 <div className="regulatory-banner">
-                  Scan a Resident QR Health ID or select a resident from the left queue to verify eligibility and dispense medicines.
+                  Scan a QR pass or pick a resident from the queue to begin.
                 </div>
               )}
 
               <div className="form-grid">
-                <Field label="Dispensing Location / Stock Source">
+                <Field label="Source Unit">
                   <select value={sourceUnit} onChange={(e) => setSourceUnit(e.target.value)}>
                     {sources.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -389,7 +386,7 @@ export default function Dispensing({ session }: { session: Session }) {
                     ))}
                   </select>
                 </Field>
-                <Field label="Prescribing / Attending Physician">
+                <Field label="Attending Physician">
                   <input
                     value={prescribedBy}
                     onChange={(e) => setPrescribedBy(e.target.value)}
@@ -400,8 +397,8 @@ export default function Dispensing({ session }: { session: Session }) {
 
               <div className="items">
                 <div className="items-head">
-                  <span>Medicine (FEFO Next Batch)</span>
-                  <span>Quantity</span>
+                  <span>Medicine</span>
+                  <span>Qty</span>
                   <span />
                 </div>
                 {items.map((it, idx) => {
@@ -420,7 +417,7 @@ export default function Dispensing({ session }: { session: Session }) {
                             const have = unitAvailable(md.id, sourceUnit)
                             return (
                               <option key={md.id} value={md.id}>
-                                {medLabel(md)} — {fmtNum(have)} {md.unit} {md.fefoNextBatchNumber ? `[FEFO: ${md.fefoNextBatchNumber}]` : ''}
+                                {medLabel(md)} — {fmtNum(have)} {md.unit}
                               </option>
                             )
                           })}
@@ -450,31 +447,31 @@ export default function Dispensing({ session }: { session: Session }) {
                   )
                 })}
                 <button type="button" className="link-btn" onClick={() => setItems([...items, { medicineId: '', qty: '10' }])}>
-                  <Plus size={16} /> Add another medicine
+                  <Plus size={16} /> Add medicine
                 </button>
               </div>
 
-              <Field label="Pharmacist / Clinical Dispensing Notes (Optional)">
+              <Field label="Notes (Optional)">
                 <input
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="e.g. 30-day maintenance refill counseled on dosage"
+                  placeholder="Optional dosage notes"
                 />
               </Field>
 
               {cooldownPrompt && (
-                <div className="card stack" style={{ background: 'var(--status-warning-bg)', border: '1px solid #F59E0B' }}>
-                  <div style={{ color: 'var(--status-warning-fg)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <AlertTriangle size={18} /> Duplicate-Claim Cooldown Safeguard
+                <div className="card stack" style={{ background: 'var(--blue-50)', border: '1px solid var(--blue-300)' }}>
+                  <div style={{ color: 'var(--navy-900)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <AlertTriangle size={18} /> Recent Claim Detected
                   </div>
-                  <p className="small" style={{ color: 'var(--status-warning-fg)', margin: 0 }}>
+                  <p className="small" style={{ color: 'var(--ink-3)', margin: 0 }}>
                     {cooldownPrompt}
                   </p>
-                  <Field label="Authorized Pharmacist / Physician Override Reason">
+                  <Field label="Override Reason">
                     <input
                       value={overrideReason}
                       onChange={(e) => setOverrideReason(e.target.value)}
-                      placeholder="e.g. Dosage increased by Dr. Pegg / lost tablets during flood"
+                      placeholder="Enter physician / pharmacist approval reason"
                     />
                   </Field>
                   <button
@@ -483,7 +480,7 @@ export default function Dispensing({ session }: { session: Session }) {
                     disabled={busy || overrideReason.trim().length < 4}
                     onClick={() => executeFefoDispense(true)}
                   >
-                    Authorize Cooldown Override &amp; Release FEFO Stock
+                    Approve &amp; Release
                   </button>
                 </div>
               )}
@@ -498,7 +495,7 @@ export default function Dispensing({ session }: { session: Session }) {
                   onClick={() => executeFefoDispense(false)}
                 >
                   <ShieldCheck size={18} />
-                  {busy ? 'Locking FEFO Batch & Releasing…' : `Verify & Release FEFO Medicine (Signed as ${session.name})`}
+                  {busy ? 'Releasing…' : 'Release Medicine'}
                 </button>
               )}
             </section>

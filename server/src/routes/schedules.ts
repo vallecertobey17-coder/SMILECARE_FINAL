@@ -8,6 +8,54 @@ import { notificationService } from '../services/notificationService.js'
 
 export const schedulesRouter = Router()
 
+const osmTileCache = new Map<string, { buf: Buffer; expiresAt: number }>()
+
+// Compliant Server-Cached OpenStreetMap Tile Proxy (eliminates browser Referer/User-Agent blocks)
+schedulesRouter.get('/map-tile/:z/:x/:yPng', async (req, res) => {
+  const z = Number(req.params.z)
+  const x = Number(req.params.x)
+  const yRaw = String(req.params.yPng || '').replace(/\.png$/i, '')
+  const y = Number(yRaw)
+  if (!Number.isInteger(z) || z < 0 || z > 19 || !Number.isInteger(x) || x < 0 || !Number.isInteger(y) || y < 0) {
+    res.status(400).end()
+    return
+  }
+
+  const key = `${z}/${x}/${y}`
+  const hit = osmTileCache.get(key)
+  if (hit && hit.expiresAt > Date.now()) {
+    res.setHeader('Content-Type', 'image/png')
+    res.setHeader('Cache-Control', 'public, max-age=604800, immutable')
+    res.send(hit.buf)
+    return
+  }
+
+  try {
+    const upstream = await fetch(`https://tile.openstreetmap.org/${z}/${x}/${y}.png`, {
+      headers: {
+        'User-Agent': 'SMILECare-Taytay-MHO/2.0 (+https://github.com/vallecertobey17-coder/SMILECARE_REDESIGN)',
+        Accept: 'image/png,image/*;q=0.8',
+      },
+      signal: AbortSignal.timeout(7000),
+    })
+    if (!upstream.ok || upstream.headers.get('x-blocked')) {
+      res.status(502).end()
+      return
+    }
+    const buf = Buffer.from(await upstream.arrayBuffer())
+    if (osmTileCache.size >= 500) {
+      const oldest = osmTileCache.keys().next().value
+      if (oldest) osmTileCache.delete(oldest)
+    }
+    osmTileCache.set(key, { buf, expiresAt: Date.now() + 7 * 24 * 3600 * 1000 })
+    res.setHeader('Content-Type', 'image/png')
+    res.setHeader('Cache-Control', 'public, max-age=604800, immutable')
+    res.send(buf)
+  } catch {
+    res.status(502).end()
+  }
+})
+
 // Public / Resident Cached Rolling Botika Units + Schedules + Unit Stock Counts
 schedulesRouter.get('/public', optionalAuth, async (_req, res) => {
   const cacheKey = 'public:schedules:overview'

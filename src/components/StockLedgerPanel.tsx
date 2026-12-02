@@ -121,7 +121,7 @@ export function StockLedgerPanel({ refreshSignal = 0 }: { refreshSignal?: number
           <td>${r.created_at.slice(0, 16)}</td>
           <td><b>${r.generic_name} ${r.strength}</b><br/><small>Batch ${r.batch_number} (Exp ${String(r.expiry_date).slice(0, 10)})</small></td>
           <td>${r.action_type}</td>
-          <td style="font-weight:bold;color:${r.quantity_delta >= 0 ? '#15803d' : '#b91c1c'}">${r.quantity_delta >= 0 ? '+' : ''}${r.quantity_delta} ${r.unit}</td>
+          <td style="font-weight:bold;color:${r.quantity_delta >= 0 ? '#006398' : '#0B2F47'}">${r.quantity_delta >= 0 ? '+' : ''}${r.quantity_delta} ${r.unit}</td>
           <td>${r.balance_before} → ${r.balance_after}</td>
           <td>${r.performed_by_name || 'MHO Staff'} (${r.performed_by_role})</td>
           <td>${r.source_mode}</td>
@@ -130,12 +130,12 @@ export function StockLedgerPanel({ refreshSignal = 0 }: { refreshSignal?: number
       .join('')
     win.document.write(`<!doctype html><html><head><title>SMILECare Immutable Inventory Ledger Report</title>
       <style>
-        body { font-family: Inter, Arial, sans-serif; padding: 24px; color: #0f172a; }
-        h1 { font-size: 20px; margin-bottom: 4px; color: #0F4C81; }
-        p { font-size: 12px; color: #475569; margin-top: 0; }
+        body { font-family: Poppins, Arial, sans-serif; padding: 24px; color: #0B2F47; }
+        h1 { font-size: 20px; margin-bottom: 4px; color: #006398; }
+        p { font-size: 12px; color: #2B6285; margin-top: 0; }
         table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 12px; }
-        th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
-        th { background: #f1f5f9; }
+        th, td { border: 1px solid #CFE8FB; padding: 8px; text-align: left; }
+        th { background: #EEF7FD; }
       </style></head><body>
       <h1>Taytay Municipal Health Office — Immutable Stock Movement Ledger</h1>
       <p>Generated ${new Date().toLocaleString()} • WHO/FDA AO 2013-0027 FEFO Audit Trail (${rows.length} entries)</p>
@@ -151,11 +151,9 @@ export function StockLedgerPanel({ refreshSignal = 0 }: { refreshSignal?: number
       <div className="card-head" style={{ flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <History size={20} color="#0F4C81" /> Recent Stock History &amp; Immutable Audit Ledger
+            <History size={20} color="#006398" /> Stock Movement Ledger
           </h3>
-          <p className="muted small">
-            Append-only MySQL stock ledger ({total} verified movements) — protected against modification or deletion by database triggers.
-          </p>
+          <p className="muted small">{total} verified stock entries</p>
         </div>
         <div className="btn-row">
           <button type="button" className="btn btn-ghost sm" onClick={loadLedger} disabled={loading}>
