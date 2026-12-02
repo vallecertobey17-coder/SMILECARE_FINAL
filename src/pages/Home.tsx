@@ -60,6 +60,9 @@ export default function Home({ onLogin }: { onLogin: (mode: 'login' | 'register'
       <header className="uikit-nav">
         <BrandLogo size={48} tagline="Taytay Health, Closer to You" />
         <nav className="uikit-nav-links">
+          <button type="button" className="btn btn-ghost sm uikit-nav-hide-sm" onClick={() => scrollTo('meet-smile')}>
+            Meet SMILE
+          </button>
           <button type="button" className="btn btn-ghost sm uikit-nav-hide-sm" onClick={() => scrollTo('uikit-features')}>
             Services
           </button>
@@ -205,6 +208,21 @@ export default function Home({ onLogin }: { onLogin: (mode: 'login' | 'register'
         <div>
           <b>24/7</b>
           <span>Health Records</span>
+        </div>
+      </section>
+
+      <section className="uikit-section lp-video" id="meet-smile" aria-labelledby="meet-smile-title">
+        <div className="lp-video-head">
+          <span className="uikit-pill">Meet SMILE</span>
+          <h2 id="meet-smile-title">Your Rolling Botika buddy shows you around</h2>
+          <p className="muted">A two-minute tour of SMILECare, narrated by SMILE, with captions.</p>
+        </div>
+        <div className="lp-video-frame">
+          <video controls preload="none" playsInline poster="/video/meet-smile-poster.webp" aria-label="Meet SMILE: a tour of SMILECare">
+            <source src="/video/meet-smile.mp4" type="video/mp4" />
+            <track kind="captions" src="/video/meet-smile.vtt" srcLang="en" label="English" />
+            Your browser can't play this video.
+          </video>
         </div>
       </section>
 
