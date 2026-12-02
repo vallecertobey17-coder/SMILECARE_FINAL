@@ -40,19 +40,25 @@ export function createApp() {
   )
   app.use(compression())
   app.use(
-    cors({
-      origin: (origin, callback) => {
-        if (!origin) return callback(null, true)
-        if (
+    cors((req, callback) => {
+      const origin = req.headers.origin
+      let allowed = !origin
+      if (origin) {
+        let sameOrigin = false
+        try {
+          const host = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+          sameOrigin = new URL(origin).host === host
+        } catch {
+          sameOrigin = false
+        }
+        allowed =
+          sameOrigin ||
           CONFIG.corsOrigins.includes(origin) ||
           /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) ||
           origin.endsWith('.github.io')
-        ) {
-          return callback(null, true)
-        }
-        return callback(new Error('Origin not allowed by SMILECare CORS policy'))
-      },
-      credentials: true,
+      }
+      // Disallowed cross-origin callers simply receive no CORS headers (browser blocks them) instead of a 500
+      callback(null, { origin: allowed ? origin || true : false, credentials: true })
     })
   )
   app.use(cookieParser())
