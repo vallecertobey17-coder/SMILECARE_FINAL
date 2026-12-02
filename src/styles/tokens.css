@@ -1623,3 +1623,9 @@ textarea {
   .app-banner-install .install-text { font-size: 13px; }
   .app-banner-install .install-actions { flex-direction: row-reverse; gap: 4px; }
 }
+
+/* Page header actions: even spacing between buttons; link-buttons never underlined */
+.page-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
+.page-actions > .btn-row { gap: 12px; }
+a.btn, a.btn:hover, a.btn:focus { text-decoration: none !important; }
+@media (max-width: 640px) { .page-actions { justify-content: flex-start; gap: 10px; } }
