@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { MessageCircleHeart } from 'lucide-react'
+import { Mascot } from '../../components/Mascot'
 import AskSmile from './AskSmile'
 
 /** Floating Ask SMILE bubble on every resident page (hidden on the Ask SMILE page itself). */
@@ -15,7 +15,9 @@ export function AskBubble({ route, go }: { route: string; go: (r: string) => voi
         </div>
       )}
       <button className={`ask-fab ${open ? 'on' : ''}`} onClick={() => setOpen((v) => !v)} aria-label={open ? 'Close Ask SMILE' : 'Ask SMILE — your health assistant'} aria-expanded={open}>
-        <MessageCircleHeart size={28} strokeWidth={1.8} />
+        <span className="ask-fab-face">
+          <Mascot pose="head" height={44} decorative />
+        </span>
         <span className="ask-fab-label">Ask SMILE</span>
       </button>
     </>

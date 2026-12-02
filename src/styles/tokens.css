@@ -1736,3 +1736,96 @@ a.btn, a.btn:hover, a.btn:focus { text-decoration: none !important; }
   .ask-chat .bubble { max-width: 90% !important; }
   .ask-page > .page-head + .ask-chat { margin-top: -6px !important; }
 }
+
+/* ---------- SMILE mascot ---------- */
+.mascot { display: block; user-select: none; -webkit-user-drag: none; }
+
+/* Landing hero: SMILE waves in front of the phone preview */
+.lp-mascot {
+  position: absolute;
+  left: max(-24px, calc(50% - 330px));
+  bottom: -18px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  pointer-events: none;
+  animation: lp-mascot-in 0.6s 0.3s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+.lp-mascot .mascot { filter: drop-shadow(0 14px 18px rgba(19, 127, 185, 0.22)); }
+.lp-mascot-bubble {
+  position: relative;
+  margin: 0 0 6px 70px;
+  max-width: 190px;
+  padding: 10px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: #FFFFFF;
+  border: 1px solid var(--blue-200);
+  box-shadow: var(--shadow-md);
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.lp-mascot-bubble b { color: #137FB9; }
+@keyframes lp-mascot-in { from { opacity: 0; transform: translateY(18px) scale(0.92); } to { opacity: 1; transform: none; } }
+
+/* Quick start: SMILE explains */
+.lp-steps-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.lp-steps-mascot { margin-bottom: -6px; }
+
+/* CTA banner: SMILE says hello */
+.uikit-cta-banner { position: relative; }
+.lp-cta-mascot { flex-shrink: 0; margin: -36px -4px -28px -6px; filter: drop-shadow(0 10px 16px rgba(9, 70, 110, 0.28)); }
+.lp-cta-text { flex: 1; min-width: 0; }
+
+@media (max-width: 1100px) {
+  .lp-mascot { left: 0; }
+}
+@media (max-width: 767px) {
+  .lp-mascot { left: -6px; bottom: -26px; }
+  .lp-mascot .mascot { height: 124px !important; }
+  .lp-mascot-bubble { margin-left: 44px; max-width: 150px; font-size: 11.5px; padding: 8px 10px; }
+  .lp-steps-mascot { height: 96px !important; }
+  .lp-cta-mascot { height: 104px !important; margin: -40px 0 -6px; align-self: center; }
+}
+
+/* Ask SMILE floating button: SMILE's face */
+.ask-fab .ask-fab-face {
+  width: 46px; height: 46px; border-radius: 50%;
+  background: #FFFFFF;
+  display: inline-grid; place-items: center; overflow: hidden; flex-shrink: 0;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7);
+}
+.ask-fab .ask-fab-face .mascot { height: 44px !important; margin-top: 4px; }
+.ask-fab::after { left: 46px !important; top: 6px !important; }
+@media (max-width: 640px) {
+  .ask-fab { width: 60px !important; height: 60px !important; padding: 0 !important; }
+  .ask-fab .ask-fab-face { width: 52px; height: 52px; }
+  .ask-fab .ask-fab-face .mascot { height: 50px !important; }
+  .ask-fab::after { left: 42px !important; top: 4px !important; }
+}
+
+/* Chat: SMILE as the assistant's avatar and while thinking */
+.mascot-avatar { background: #FFFFFF !important; overflow: hidden; display: inline-grid !important; place-items: center; box-shadow: inset 0 0 0 2px var(--blue-200); padding: 0 !important; }
+.mascot-avatar .mascot { height: 92% !important; margin-top: 3px; }
+.typing { display: inline-flex; align-items: center; gap: 10px; }
+.typing-mascot { animation: think-bob 1.4s ease-in-out infinite; }
+@keyframes think-bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-3px) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .typing-mascot, .lp-mascot { animation: none; } }
+/* the face image is square: fill the avatar circle by width */
+.mascot-avatar .mascot { width: 100% !important; height: auto !important; margin-top: 2px; }
+/* Phones: SMILE stands above the preview card instead of covering it */
+@media (max-width: 767px) {
+  .uikit-showcase { flex-direction: column; }
+  .lp-mascot {
+    position: static;
+    flex-direction: row-reverse;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 6px;
+    margin: 0 auto -18px;
+    z-index: 2;
+  }
+  .lp-mascot .mascot { height: 132px !important; }
+  .lp-mascot-bubble { margin: 0 0 54px; max-width: 170px; font-size: 12.5px; border-radius: 16px 16px 4px 16px; }
+}

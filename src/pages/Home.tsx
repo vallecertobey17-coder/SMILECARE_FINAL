@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { MUNICIPALITY, PROJECT } from '../config'
 import { BrandLogo, BrandMark } from '../components/BrandMark'
+import { Mascot } from '../components/Mascot'
 
 const FEATURES = [
   {
@@ -105,6 +106,12 @@ export default function Home({ onLogin }: { onLogin: (mode: 'login' | 'register'
 
         {/* Clean Interactive UI-Kit Mobile Card Preview (Zero AI Images) */}
         <div className="uikit-showcase" aria-label="SMILECare Mobile App Preview">
+          <div className="lp-mascot">
+            <span className="lp-mascot-bubble">
+              Hi! I&apos;m <b>SMILE</b>, your Rolling Botika buddy.
+            </span>
+            <Mascot pose="wave" height={190} />
+          </div>
           <div className="uikit-phone-card">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -222,8 +229,13 @@ export default function Home({ onLogin }: { onLogin: (mode: 'login' | 'register'
       </section>
 
       <section className="uikit-section" id="uikit-steps">
-        <span className="uikit-pill">Quick Start</span>
-        <h2 style={{ fontSize: 'clamp(26px, 3.2vw, 36px)', margin: '12px 0 6px' }}>Three simple steps</h2>
+        <div className="lp-steps-head">
+          <div>
+            <span className="uikit-pill">Quick Start</span>
+            <h2 style={{ fontSize: 'clamp(26px, 3.2vw, 36px)', margin: '12px 0 6px' }}>Three simple steps</h2>
+          </div>
+          <Mascot pose="explain" height={150} className="lp-steps-mascot" decorative />
+        </div>
         <div className="uikit-steps-grid">
           {STEPS.map((s) => (
             <div key={s.num} className="uikit-feat-card">
@@ -250,7 +262,8 @@ export default function Home({ onLogin }: { onLogin: (mode: 'login' | 'register'
       </section>
 
       <section className="uikit-cta-banner">
-        <div>
+        <Mascot pose="hello" height={150} className="lp-cta-mascot" decorative />
+        <div className="lp-cta-text">
           <h2>Ready to get started?</h2>
           <p>Access Taytay Rolling Botika schedules, E-Pila, and your digital QR Health ID.</p>
         </div>

@@ -6,6 +6,7 @@ import { useResident } from './context'
 import { fmtDate, fmtTime, isoDate } from '../../lib/utils'
 import { NON_DIAGNOSTIC_DISCLAIMER } from '../../config'
 import { ChatText } from '../../components/ChatText'
+import { Mascot } from '../../components/Mascot'
 
 type Msg = { role: 'user' | 'assistant'; content: string }
 const CHIPS = [
@@ -121,7 +122,9 @@ export default function AskSmile({
       aria-label={compact ? 'Smile Health Assistant' : undefined}
     >
       <div className="chat-head">
-        <span className="avatar">SC</span>
+        <span className="avatar mascot-avatar">
+          <Mascot pose="head" height={40} decorative />
+        </span>
         <span className="grow">
           <b>{compact ? 'Ask SMILE' : 'Smile Health Assistant'}</b>
           <small className="muted online">
@@ -146,7 +149,9 @@ export default function AskSmile({
         {msgs.map((m, i) => (
           <div key={i} className={`bubble ${m.role}`} style={m.role === 'user' ? { whiteSpace: 'pre-wrap' } : undefined}>
             {!m.content ? (
-              <span className="typing">Checking Taytay MHO records…</span>
+              <span className="typing">
+                <Mascot pose="think" height={36} className="typing-mascot" decorative /> SMILE is checking Taytay MHO records…
+              </span>
             ) : m.role === 'assistant' ? (
               <ChatText text={m.content} />
             ) : (

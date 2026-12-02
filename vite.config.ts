@@ -24,6 +24,7 @@ export default defineConfig({
         'icons/pwa-512x512.png',
         'icons/pwa-maskable-512x512.png',
         'sounds/smilecare-notify.wav',
+        'mascot/*.webp',
         'images/rolling-botika-outreach.webp',
         'images/community-consultation.webp',
         'images/vaccination-drive.webp',
