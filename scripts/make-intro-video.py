@@ -1,12 +1,13 @@
 """Builds "Meet SMILE", the SMILECare intro video narrated by the mascot.
 
 Output: public/video/meet-smile.mp4 (+ .vtt captions, poster .webp)
-Needs:  ffmpeg, Pillow, numpy, piper-tts with a voice model, Poppins TTF fonts, app screenshots.
+Needs:  ffmpeg (with rubberband), Pillow, numpy, kokoro-onnx + model files, Poppins TTF fonts, app screenshots.
 
-  python3 scripts/make-intro-video.py --voice <model.onnx> --fonts <dir with Poppins-*.ttf> --shots <dir> --out public/video
+  python3 scripts/make-intro-video.py --kokoro <dir> --voice af_heart --pitch 2 --fonts <dir> --shots <dir>
 
-The narration is synthesised offline with Piper (open-source TTS); SMILE "talks" by bobbing in time
-with the voice. Edit SCENES below to change the script; everything else follows automatically.
+Narration: Kokoro (open-source neural TTS), lifted to a childlike pitch; Tagalog words are spoken from
+the TAGALOG phoneme table. Music: scripts/make-bg-music.py (original tune), ducked under the voice.
+SMILE "talks" by bobbing in time with the voice. Edit SCENES to change the script.
 """
 import argparse
 import math
@@ -19,86 +20,107 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 W, H, FPS = 1280, 720, 30
-SR = 22050
 
 NAVY, INK, MUTED, BLUE, SKY = (21, 91, 132), (30, 107, 152), (94, 149, 181), (25, 136, 196), (42, 159, 216)
 
-# Each line: caption text, and optionally how the voice should say it (spelling for the TTS).
+# Each line is the caption; the voice reads it too. Tagalog / local words are pronounced from TAGALOG below.
 SCENES = [
     dict(title='Hello, Taytay!', pose='wave', screen='landing.png', kind='desktop',
          bullets=['Free for Taytay residents', 'Works on any phone', 'Made for the Rolling Botika'],
-         lines=[('Hi there! Magandang araw, Taytay!', None),
-                ("I'm SMILE, your Rolling Botika buddy from the Municipal Health Office.", None),
-                ('Let me show you around SMILECare, the health app made just for you.', "Let me show you around Smile Care, the health app made just for you.")]),
+         lines=['Hi there! Magandang araw, Taytay!',
+                "I'm SMILE, your Rolling Botika buddy from the Municipal Health Office. Yay!",
+                "Come on, let me show you around SMILECare. It's made just for you!"]),
     dict(title='One app for your health', pose='hello', screen='home.png', kind='phone',
          bullets=['Rolling Botika schedules', 'Free check-ups and medicines', 'Your health records'],
-         lines=[('SMILECare brings the Rolling Botika, free check-ups, medicines and your health records together in one simple app.',
-                 'Smile Care brings the Rolling Botika, free check-ups, medicines and your health records together in one simple app.'),
-                ('It works on any phone, tablet or computer, and you can add it to your home screen just like a regular app.', None)]),
+         lines=['SMILECare puts the Rolling Botika, free check-ups, medicines and your health records all in one happy little app!',
+                'It works on any phone, tablet or computer. You can even add it to your home screen, just like a real app!']),
     dict(title='Create your account', pose='explain', screen='register.png', kind='phone',
          bullets=['Fill in your details', 'Upload a valid ID', 'Get verified by the MHO'],
-         lines=[('Getting started is easy. Tap Create account, fill in your details, and upload a valid ID.', None),
-                ('Once the health office confirms you live in Taytay, you get your very own QR Health ID.', None)]),
+         lines=['Getting started is easy peasy! Tap Create account, fill in your details, and upload a valid ID.',
+                'Once the health office checks that you live in Taytay, ta-da! You get your very own QR Health ID.']),
     dict(title='Find the Rolling Botika', pose='hello', screen='schedule.png', kind='phone',
          bullets=['Live map of every stop', "Today's weather", 'Upcoming barangay visits'],
-         lines=[('Want to know where the Rolling Botika is today? Just open Schedule.', None),
-                ("You'll see every stop on the map of Taytay, today's weather, and the barangays we're visiting next.", None)]),
+         lines=['Ooh, where is the Rolling Botika today? Just open Schedule!',
+                "You'll see every stop on the map of Taytay, today's weather, and the next barangays we're visiting."]),
     dict(title='Skip the long lines', pose='explain', screen='booking.png', kind='phone',
          bullets=['Book a visit ahead', 'Join the E-Pila queue', 'Priority for seniors, PWD, pregnant'],
-         lines=[('No more waiting in long lines! Book a visit ahead of time, or join E-Pila, our digital queue.',
-                 'No more waiting in long lines! Book a visit ahead of time, or join E Peela, our digital queue.'),
-                ("Your number updates live, and I'll send you a notification when your turn is near.", None),
-                ('Seniors, persons with disability, and pregnant residents get priority.', None)]),
+         lines=['Bye-bye, long lines! Book a visit ahead of time, or join E-Pila, our digital queue.',
+                "Your number updates live, and I'll ping you when it's almost your turn.",
+                'Our seniors, persons with disability, and moms-to-be always get priority!']),
     dict(title='Your QR Health ID', pose='hello', screen='profile.png', kind='phone',
          bullets=['Scanned in seconds at the van', 'Consultations and vitals saved', 'Medicines in your history'],
-         lines=[('At the van, just show your QR Health ID. The staff scans it in seconds.', None),
-                ('Your consultation, blood pressure, and medicines are saved to your health history, so you can check them anytime.', None)]),
+         lines=['At the van, just show your QR Health ID. Beep! The staff scans it in seconds.',
+                'Your check-up, blood pressure, and medicines are saved in your health history, so you can look back anytime.']),
     dict(title='Ask SMILE', pose='think', screen='ask.png', kind='phone',
          bullets=["Today's schedule", 'Medicine availability', 'How E-Pila works'],
-         lines=[("Got a question? Ask me! I can tell you today's schedule, check if a medicine like Losartan is in stock, or explain how E-Pila works.",
-                 "Got a question? Ask me! I can tell you today's schedule, check if a medicine like Losartan is in stock, or explain how E Peela works."),
-                ('Just remember, I give general guidance only. For health concerns, please see a Municipal Health Office doctor.', None),
-                ('And in an emergency, call 911 right away.', 'And in an emergency, call nine one one right away.')]),
+         lines=["Got a question? Ask me! I can tell you today's schedule, check if a medicine like Losartan is in stock, or explain how E-Pila works.",
+                "I give general guidance only, okay? For health worries, please see a Municipal Health Office doctor.",
+                'And in an emergency, call 911 right away!']),
     dict(title='Behind the scenes', pose='explain', screen='staff-dashboard.png', kind='desktop',
          bullets=['Medicine stock, oldest out first', 'Consultations and vaccinations', 'Planning the next stops'],
-         lines=[('Behind the scenes, doctors, pharmacists and Rolling Botika staff use SMILECare too.',
-                 'Behind the scenes, doctors, pharmacists and Rolling Botika staff use Smile Care too.'),
-                ('They track medicine stock so the oldest medicines go out first, record consultations and vaccinations, and plan where the vans go next.', None)]),
+         lines=['Psst! Behind the scenes, our doctors, pharmacists and Rolling Botika team use SMILECare too.',
+                'They keep medicines fresh, record check-ups and vaccines, and plan where the vans go next.']),
     dict(title='Safe and private', pose='hello', screen='settings.png', kind='phone',
          bullets=['Protected by the Data Privacy Act', 'Lost phone? Lock your account', 'Works offline, syncs later'],
-         lines=[('Your data is protected under the Data Privacy Act.', None),
-                ('If you ever lose your phone, sign out of all devices, or ask the health office to lock your account. Your saved data is erased.', None),
-                ("SMILECare even works offline in the field, and syncs as soon as you're back online.",
-                 "Smile Care even works offline in the field, and syncs as soon as you're back online.")]),
+         lines=['Your data is safe with us, protected by the Data Privacy Act.',
+                'Lost your phone? Sign out of all devices, or ask the health office to lock your account, and your saved data is erased.',
+                "And SMILECare still works offline in the field, then syncs as soon as you're back online!"]),
     dict(title='See you at the Rolling Botika!', pose='love', screen=None, kind='outro',
          bullets=[],
-         lines=[('So, what are you waiting for? Create your free account today.', None),
-                ("Let's keep Taytay healthy, together. Serbisyong may ngiti!", "Let's keep Taytay healthy, together. Serbisyong may ngee-tee!"),
-                ('See you at the Rolling Botika!', None)]),
+         lines=['So, what are you waiting for? Create your free account today!',
+                "Let's keep Taytay healthy, together. Serbisyong may ngiti!",
+                'See you at the Rolling Botika! Bye-bye!']),
 ]
 
-LEAD, LINE_GAP, SCENE_GAP, TAIL = 0.8, 0.35, 0.75, 1.6
+# How the voice says local words (IPA). Longest first so phrases win over single words.
+TAGALOG = {
+    'Serbisyong may ngiti': 'sɛɾbisjˈoŋ maɪ ŋitˈi',
+    'Magandang araw': 'maɡandˈaŋ ˈɑɾaʊ',
+    'barangays': 'bɐɾɐŋˈaɪz',
+    'barangay': 'bɐɾɐŋˈaɪ',
+    'Taytay': 'tˈaɪtaɪ',
+    'Botika': 'botˈikɐ',
+    'E-Pila': 'ˈi pˈilɐ',
+    'SMILECare': 'smˈaɪl kˈɛɹ',
+    'SMILE': 'smˈaɪl',
+    'ta-da': 'tɐdˈɑ',
+    'Psst': 'pst',
+    '911': 'nˈaɪn wˈʌn wˈʌn',
+}
+
+LEAD, LINE_GAP, SCENE_GAP, TAIL = 1.2, 0.32, 0.7, 2.2
+VOICE_SR = 24000
 
 
-def synthesize(voice_path: str):
-    from piper import PiperVoice, SynthesisConfig
+def synthesize(model_dir: str, voice: str, speed: float):
+    import re
+    from kokoro_onnx import Kokoro
 
-    voice = PiperVoice.load(voice_path)
-    cfg = SynthesisConfig(length_scale=1.04, noise_scale=0.6, noise_w_scale=0.8)
-    audio = [np.zeros(int(LEAD * SR), np.int16)]
+    k = Kokoro(f'{model_dir}/kokoro-v1.0.onnx', f'{model_dir}/voices-v1.0.bin')
+    pattern = re.compile('(' + '|'.join(re.escape(w) for w in TAGALOG) + ')')
+
+    def phonemes(text):
+        out = []
+        for part in pattern.split(text):
+            if not part:
+                continue
+            out.append(TAGALOG[part] if part in TAGALOG else k.tokenizer.phonemize(part, 'en-us'))
+        return ' '.join(p.strip() for p in out if p.strip())
+
+    audio = [np.zeros(int(LEAD * VOICE_SR), np.float32)]
     t = LEAD
-    timeline = []  # (scene index, start, end) per scene
-    cues = []  # (start, end, caption)
+    timeline, cues = [], []
     for si, sc in enumerate(SCENES):
         s_start = t
-        for li, (caption, spoken) in enumerate(sc['lines']):
-            pcm = b''.join(c.audio_int16_bytes for c in voice.synthesize(spoken or caption, syn_config=cfg))
-            clip = np.frombuffer(pcm, np.int16)
-            cues.append((t, t + len(clip) / SR, caption))
+        for li, caption in enumerate(sc['lines']):
+            clip, sr = k.create(phonemes(caption), voice=voice, speed=speed, is_phonemes=True)
+            assert sr == VOICE_SR
+            clip = clip.astype(np.float32)
+            cues.append((t, t + len(clip) / VOICE_SR, caption))
             audio.append(clip)
-            t += len(clip) / SR
+            t += len(clip) / VOICE_SR
             gap = LINE_GAP if li < len(sc['lines']) - 1 else (SCENE_GAP if si < len(SCENES) - 1 else TAIL)
-            audio.append(np.zeros(int(gap * SR), np.int16))
+            audio.append(np.zeros(int(gap * VOICE_SR), np.float32))
             t += gap
         timeline.append((si, s_start, t))
     return np.concatenate(audio), timeline, cues
@@ -190,30 +212,53 @@ def ease(x):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--voice', required=True)
+    ap.add_argument('--kokoro', required=True, help='folder with kokoro-v1.0.onnx and voices-v1.0.bin')
+    ap.add_argument('--voice', default='af_heart')
+    ap.add_argument('--speed', type=float, default=1.1)
+    ap.add_argument('--pitch', type=float, default=2.0, help='semitones up for a childlike voice')
     ap.add_argument('--fonts', required=True)
     ap.add_argument('--shots', required=True)
     ap.add_argument('--out', default=str(ROOT / 'public' / 'video'))
     a = ap.parse_args()
     fonts, shots, out = Path(a.fonts), Path(a.shots), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    tmp = out / '_narration.wav'
+    raw_voice, voice_fx, music, final_audio = (out / f'_{n}.wav' for n in ('voice', 'voicefx', 'music', 'mix'))
 
     print('1/4 narrating…')
-    audio, timeline, cues = synthesize(a.voice)
-    duration = len(audio) / SR
-    with wave.open(str(tmp), 'wb') as wv:
+    audio, timeline, cues = synthesize(a.kokoro, a.voice, a.speed)
+    duration = len(audio) / VOICE_SR
+    with wave.open(str(raw_voice), 'wb') as wv:
         wv.setnchannels(1)
         wv.setsampwidth(2)
-        wv.setframerate(SR)
-        wv.writeframes(audio.tobytes())
+        wv.setframerate(VOICE_SR)
+        wv.writeframes((np.clip(audio, -1, 1) * 32767).astype(np.int16).tobytes())
     print(f'   narration {duration:.1f} s, {len(cues)} lines')
 
+    # Childlike, bright voice: gentle pitch lift with the "voice box" following (high-quality mode to
+    # avoid the robotic phasing of a big shift), a little presence and warmth, then even loudness.
+    ratio = 2 ** (a.pitch / 12)
+    subprocess.run(
+        ['ffmpeg', '-y', '-loglevel', 'error', '-i', str(raw_voice), '-af',
+         f'rubberband=pitch={ratio:.4f}:formant=shifted:pitchq=quality:transients=smooth:detector=soft:window=long,'
+         'equalizer=f=3200:t=q:w=1.2:g=2.5,equalizer=f=180:t=q:w=1:g=-2,'
+         'aecho=0.8:0.85:28:0.12,loudnorm=I=-16:TP=-1.5:LRA=9',
+         '-ar', '44100', '-ac', '1', str(voice_fx)], check=True)
+
+    # Cute background tune, ducked under SMILE's voice
+    subprocess.run(['python3', '-I', str(ROOT / 'scripts' / 'make-bg-music.py'), f'{duration:.2f}', str(music)], check=True)
+    subprocess.run(
+        ['ffmpeg', '-y', '-loglevel', 'error', '-i', str(voice_fx), '-i', str(music), '-filter_complex',
+         '[0:a]aformat=channel_layouts=stereo,asplit=2[v][key];'
+         '[1:a]volume=0.32[m];'
+         '[m][key]sidechaincompress=threshold=0.02:ratio=8:attack=15:release=450:makeup=1[md];'
+         '[v][md]amix=inputs=2:normalize=0,alimiter=limit=0.95[out]',
+         '-map', '[out]', '-ar', '44100', str(final_audio)], check=True)
+
     # loudness per video frame drives SMILE's "talking"
-    hop = SR // FPS
+    hop = VOICE_SR // FPS
     n_frames = int(math.ceil(duration * FPS))
     env = np.zeros(n_frames)
-    f = audio.astype(np.float32) / 32768
+    f = audio.astype(np.float32)
     for i in range(n_frames):
         seg = f[i * hop : (i + 1) * hop]
         env[i] = math.sqrt(float((seg ** 2).mean())) if len(seg) else 0
@@ -280,8 +325,8 @@ def main():
     mp4 = out / 'meet-smile.mp4'
     ff = subprocess.Popen(
         ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-         '-i', str(tmp), '-c:v', 'libx264', '-preset', 'medium', '-crf', '26', '-pix_fmt', 'yuv420p', '-tune', 'animation',
-         '-c:a', 'aac', '-b:a', '96k', '-ac', '1', '-movflags', '+faststart', '-shortest', str(mp4)],
+         '-i', str(final_audio), '-c:v', 'libx264', '-preset', 'medium', '-crf', '26', '-pix_fmt', 'yuv420p', '-tune', 'animation',
+         '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', '-shortest', str(mp4)],
         stdin=subprocess.PIPE,
     )
     base = bg.copy()
@@ -346,7 +391,8 @@ def main():
             print(f'   {t:5.1f}s / {duration:.1f}s')
     ff.stdin.close()
     ff.wait()
-    tmp.unlink(missing_ok=True)
+    for f_ in (raw_voice, voice_fx, music, final_audio):
+        f_.unlink(missing_ok=True)
 
     print('4/4 poster…')
     (poster or bg.convert('RGB')).save(out / 'meet-smile-poster.webp', 'WEBP', quality=82)
