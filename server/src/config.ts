@@ -81,7 +81,7 @@ export const CONFIG = {
 
   anthropic: {
     apiKey: process.env.ANTHROPIC_API_KEY || '',
-    model: process.env.ANTHROPIC_MODEL || 'claude-3-5-haiku-latest',
+    model: process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5',
   },
 
   sms: {
