@@ -31,6 +31,7 @@ import RProfile from './pages/resident/RProfile'
 import RAnnouncements from './pages/resident/RAnnouncements'
 import AskSmile from './pages/resident/AskSmile'
 import RHelp from './pages/resident/RHelp'
+import RSettings from './pages/resident/RSettings'
 import Display from './pages/Display'
 import { AskBubble } from './pages/resident/AskBubble'
 
@@ -51,6 +52,7 @@ const STAFF_NAV: (NavItem & { perm: Permission })[] = [
 
 const STAFF_BOTTOM_ORDER = ['dashboard', 'residents', 'dispensing', 'inventory', 'consultations', 'botika']
 const SETTINGS: NavItem = { id: 'preferences', label: 'Settings', icon: 'settings' }
+const STAFF_PROFILE_MENU: NavItem[] = [SETTINGS]
 
 const RESIDENT_NAV: NavItem[] = [
   { id: 'my-home', label: 'Home', icon: 'dashboard' },
@@ -61,8 +63,12 @@ const RESIDENT_NAV: NavItem[] = [
   { id: 'my-announcements', label: 'Announcements', icon: 'r-announce', short: 'News' },
   { id: 'ask-smile', label: 'Smile Assistant', icon: 'r-ask', short: 'Assistant' },
 ]
+const RESIDENT_PROFILE_MENU: NavItem[] = [
+  { id: 'my-profile', label: 'Profile & QR ID', icon: 'r-profile' },
+  { id: 'my-settings', label: 'Settings', icon: 'settings' },
+]
 const RESIDENT_BOTTOM = ['my-home', 'my-schedule', 'my-booking', 'ask-smile', 'my-profile']
-const RESIDENT_ROUTES = new Set([...RESIDENT_NAV.map((n) => n.id), 'my-help'])
+const RESIDENT_ROUTES = new Set([...RESIDENT_NAV.map((n) => n.id), 'my-help', 'my-settings'])
 const STAFF_ROUTES = new Set([...STAFF_NAV.map((n) => n.id), 'preferences'])
 
 const readHash = () => window.location.hash.replace(/^#/, '')
@@ -178,6 +184,7 @@ function Router() {
           showDisclaimer
           onLogout={signOut}
           onProfile={() => go('my-profile')}
+          profileMenu={RESIDENT_PROFILE_MENU}
         >
           <AccessDenied role="RESIDENT" attemptedRoute={route} onReturnHome={() => go('my-home')} />
         </Layout>
@@ -244,6 +251,7 @@ function StaffApp({
       bottom={bottom}
       onLogout={onLogout}
       onProfile={() => go('preferences')}
+      profileMenu={STAFF_PROFILE_MENU}
     >
       {isForbiddenStaffRoute ? (
         <AccessDenied role={session.authoritativeRole} attemptedRoute={route} onReturnHome={() => go('dashboard')} />
@@ -300,6 +308,7 @@ function ResidentApp({
     'my-announcements': <RAnnouncements />,
     'ask-smile': <AskSmile />,
     'my-help': <RHelp />,
+    'my-settings': <RSettings />,
   }
   const bottom = RESIDENT_BOTTOM.map((id) => RESIDENT_NAV.find((n) => n.id === id)!)
 
@@ -323,6 +332,7 @@ function ResidentApp({
         showDisclaimer={route !== 'ask-smile'}
         onLogout={onLogout}
         onProfile={() => go('my-profile')}
+        profileMenu={RESIDENT_PROFILE_MENU}
       >
         {pages[route] ?? pages['my-home']}
         <AskBubble route={route} go={go} />

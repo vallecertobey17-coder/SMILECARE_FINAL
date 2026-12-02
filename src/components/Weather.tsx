@@ -39,6 +39,74 @@ function describe(code: number) {
   return { label: 'Cloudy', Icon: Cloud }
 }
 
+const LAT = 14.5575
+const LON = 121.1324
+const LAST_KEY = 'smilecare:weather:last'
+
+/** Calls Open-Meteo straight from the browser (it allows cross-origin requests). */
+async function fetchOpenMeteo(): Promise<WeatherResponse> {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), 8000)
+  try {
+    const resp = await fetch(
+      `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,uv_index&timezone=Asia%2FManila`,
+      { signal: ctrl.signal }
+    )
+    if (!resp.ok) throw new Error(`Open-Meteo ${resp.status}`)
+    const c = ((await resp.json()) as { current?: Record<string, number> }).current
+    if (!c || typeof c.temperature_2m !== 'number') throw new Error('Open-Meteo returned no data')
+    return {
+      location: 'Taytay, Rizal',
+      coordinates: { latitude: LAT, longitude: LON },
+      temperatureC: c.temperature_2m,
+      apparentTemperatureC: c.apparent_temperature ?? c.temperature_2m,
+      humidityPercent: c.relative_humidity_2m ?? 0,
+      windKmh: c.wind_speed_10m ?? 0,
+      weatherCode: c.weather_code ?? 1,
+      uvIndex: c.uv_index ?? 0,
+      source: 'open-meteo-live',
+      fetchedAt: new Date().toISOString(),
+    }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/**
+ * Live weather: backend first; if it is down or only has placeholder numbers,
+ * ask Open-Meteo directly; offline, fall back to the last real reading.
+ */
+async function loadWeather(): Promise<WeatherResponse> {
+  let fromApi: WeatherResponse | null = null
+  try {
+    fromApi = await apiRequest<WeatherResponse>('/schedules/weather', { cacheKey: 'pub:weather:taytay', cacheSensitive: false })
+    if (fromApi?.source === 'open-meteo-live') return remember(fromApi)
+  } catch {
+    // backend unreachable; try Open-Meteo directly
+  }
+  try {
+    return remember(await fetchOpenMeteo())
+  } catch {
+    try {
+      const last = localStorage.getItem(LAST_KEY)
+      if (last) return { ...(JSON.parse(last) as WeatherResponse), source: 'cached' }
+    } catch {
+      // ignore storage errors
+    }
+    if (fromApi) return fromApi
+    throw new Error('Weather unavailable')
+  }
+}
+
+function remember(w: WeatherResponse) {
+  try {
+    localStorage.setItem(LAST_KEY, JSON.stringify(w))
+  } catch {
+    // ignore storage errors
+  }
+  return w
+}
+
 /**
  * Open-Meteo integration for Taytay, Rizal (14.5575° N, 121.1324° E)
  * with backend + Dexie IndexedDB cached offline fallback.
@@ -51,10 +119,7 @@ export function Weather() {
   useEffect(() => {
     let alive = true
     setState('loading')
-    apiRequest<WeatherResponse>('/schedules/weather', {
-      cacheKey: 'pub:weather:taytay',
-      cacheSensitive: false,
-    })
+    loadWeather()
       .then((res) => {
         if (!alive) return
         setNow(res)
@@ -68,6 +133,12 @@ export function Weather() {
       alive = false
     }
   }, [tick])
+
+  // Keep the reading fresh while the page stays open
+  useEffect(() => {
+    const id = window.setInterval(() => setTick((t) => t + 1), 15 * 60 * 1000)
+    return () => window.clearInterval(id)
+  }, [])
 
   if (state === 'error' && !now) {
     return (

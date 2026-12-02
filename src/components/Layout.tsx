@@ -1,5 +1,5 @@
 import { isValidElement, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
-import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { Icon, type IconName } from './Icon'
 import { useStore } from '../lib/store'
 import { initials } from '../lib/utils'
@@ -43,6 +43,7 @@ export function Layout({
   footerNav,
   onLogout,
   onProfile,
+  profileMenu,
   helpRoute,
   showDisclaimer,
   children,
@@ -58,6 +59,8 @@ export function Layout({
   onNoticesOpen?: () => void
   onLogout: () => void
   onProfile: () => void
+  /** Items in the dropdown under the profile button (Sign out is always added). */
+  profileMenu?: NavItem[]
   helpRoute?: string
   showDisclaimer?: boolean
   children: ReactNode
@@ -65,6 +68,8 @@ export function Layout({
   const { online, pending } = useStore()
   const [moreOpen, setMoreOpen] = useState(false)
   const [help, setHelp] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
+  const profileRef = useRef<HTMLDivElement>(null)
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('smilecare:sidebar_collapsed') === '1')
   const bnRef = useRef<HTMLDivElement>(null)
 
@@ -73,6 +78,22 @@ export function Layout({
     const el = box?.querySelector<HTMLElement>('.bn-item.active')
     if (box && el) box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.clientWidth) / 2, behavior: 'smooth' })
   }, [route])
+
+  useEffect(() => {
+    if (!profileOpen) return
+    const onDown = (e: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) setProfileOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setProfileOpen(false)
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [profileOpen])
+
+  useEffect(() => setProfileOpen(false), [route])
 
   const toggleSidebar = () => {
     setCollapsed((prev) => {
@@ -161,13 +182,51 @@ export function Layout({
           <div className="header-right">
             <NotificationCenter onNavigate={go} />
 
-            <button className="profile" onClick={onProfile}>
-              <span className="avatar">{initials(name)}</span>
-              <span className="profile-text">
-                <b>{name}</b>
-                <small>{subtitle}</small>
-              </span>
-            </button>
+            <div className="profile-wrap" ref={profileRef}>
+              <button
+                className={`profile ${profileOpen ? 'open' : ''}`}
+                onClick={() => (profileMenu ? setProfileOpen((v) => !v) : onProfile())}
+                aria-haspopup={profileMenu ? 'menu' : undefined}
+                aria-expanded={profileMenu ? profileOpen : undefined}
+              >
+                <span className="avatar">{initials(name)}</span>
+                <span className="profile-text">
+                  <b>{name}</b>
+                  <small>{subtitle}</small>
+                </span>
+                {profileMenu && <ChevronDown size={16} className="profile-caret" />}
+              </button>
+              {profileMenu && profileOpen && (
+                <div className="profile-menu" role="menu" aria-label="Account">
+                  <div className="profile-menu-head">
+                    <span className="avatar">{initials(name)}</span>
+                    <span>
+                      <b>{name}</b>
+                      <small>{subtitle}</small>
+                    </span>
+                  </div>
+                  {profileMenu.map(({ id, label, icon }) => (
+                    <button key={id} role="menuitem" className={`profile-menu-item ${route === id ? 'active' : ''}`} onClick={() => { setProfileOpen(false); navTo(id) }}>
+                      <span className="pm-ic">{renderIcon(icon)}</span>
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                  <button
+                    role="menuitem"
+                    className="profile-menu-item danger"
+                    onClick={() => {
+                      setProfileOpen(false)
+                      onLogout()
+                    }}
+                  >
+                    <span className="pm-ic">
+                      <LogOut size={18} />
+                    </span>
+                    <span>Sign out</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
