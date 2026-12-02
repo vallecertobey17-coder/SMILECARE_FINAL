@@ -5,12 +5,12 @@ import { MhoBriefingBanner } from '../components/MhoBriefingBanner'
 /** Blue-shade palette & icon for each health service card. */
 function serviceStyle(name: string): { color: string; color2: string; icon: LucideIcon; stream: string } {
   const n = name.toLowerCase()
-  if (n.includes('blood sugar')) return { color: '#0B2F47', color2: '#2A9FD8', icon: Droplet, stream: 'Screening' }
-  if (n.includes('blood pressure') || n.includes('vital')) return { color: '#006398', color2: '#2A9FD8', icon: HeartPulse, stream: 'Vital signs' }
-  if (n.includes('medicine') || n.includes('dispens') || n.includes('botika')) return { color: '#006398', color2: '#2A9FD8', icon: Pill, stream: 'Dispensary' }
+  if (n.includes('blood sugar')) return { color: '#1988C4', color2: '#2A9FD8', icon: Droplet, stream: 'Screening' }
+  if (n.includes('blood pressure') || n.includes('vital')) return { color: '#1D8ECA', color2: '#2A9FD8', icon: HeartPulse, stream: 'Vital signs' }
+  if (n.includes('medicine') || n.includes('dispens') || n.includes('botika')) return { color: '#1D8ECA', color2: '#2A9FD8', icon: Pill, stream: 'Dispensary' }
   if (n.includes('eye') || n.includes('vision')) return { color: '#137FB9', color2: '#55B7E6', icon: Eye, stream: 'Vision check' }
-  if (n.includes('vaccin') || n.includes('immun')) return { color: '#0B2F47', color2: '#137FB9', icon: Syringe, stream: 'Immunization' }
-  if (n.includes('maternal') || n.includes('pediatric')) return { color: '#006398', color2: '#2A9FD8', icon: Baby, stream: n.includes('maternal') ? 'Maternal care' : 'Pediatrics' }
+  if (n.includes('vaccin') || n.includes('immun')) return { color: '#1988C4', color2: '#137FB9', icon: Syringe, stream: 'Immunization' }
+  if (n.includes('maternal') || n.includes('pediatric')) return { color: '#1D8ECA', color2: '#2A9FD8', icon: Baby, stream: n.includes('maternal') ? 'Maternal care' : 'Pediatrics' }
   return { color: '#137FB9', color2: '#2A9FD8', icon: Stethoscope, stream: 'Primary care' }
 }
 import { useStore } from '../lib/store'

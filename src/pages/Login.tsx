@@ -180,7 +180,7 @@ export default function Login({
         <section
           className="auth-hero"
           style={{
-            background: 'linear-gradient(155deg, #0B2F47 0%, #006398 55%, #2A9FD8 100%)',
+            background: 'linear-gradient(155deg, #1684BF 0%, #2A9FD8 60%, #58BEEC 100%)',
           }}
         >
           <Logo light />

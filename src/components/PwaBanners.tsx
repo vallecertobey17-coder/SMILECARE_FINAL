@@ -54,7 +54,7 @@ export function InstallPwaBanner() {
       role="region"
       aria-label="Install SMILECare App"
       style={{
-        background: '#006398',
+        background: '#2A9FD8',
         color: '#FFFFFF',
         padding: '10px 18px',
         display: 'flex',
@@ -71,7 +71,7 @@ export function InstallPwaBanner() {
         <button
           type="button"
           className="btn sm"
-          style={{ background: '#FFFFFF', color: '#006398', fontWeight: 700 }}
+          style={{ background: '#FFFFFF', color: '#2A9FD8', fontWeight: 700 }}
           onClick={async () => {
             await deferredPrompt.prompt()
             await deferredPrompt.userChoice

@@ -1,93 +1,93 @@
 /* ============================================================================
- * SMILECare — Health & Fitness Mobile UI/UX Kit Visual System
- * Strict Palette: Crisp White (#FFFFFF) + Dark Blue (#0A2454) + Blue Shades
- * Zero Black • Zero Clutter • Mobile, Tablet & Desktop Aligned
+ * SMILECare — Light & Airy Logo Sky-Blue + White UI System
+ * Palette: Crisp White (#FFFFFF) + Bright Logo Sky-Blue (#137FB9 / #2A9FD8) + Soft Ice Tint (#F2F9FE)
+ * Zero Dark Navy • Zero Black • Mobile, Tablet & Desktop Aligned
  * ============================================================================ */
 
 :root {
-  /* Exact SMILECare Logo Palette (from BrandMark.tsx & .brand-name) */
-  --navy-950: #072235;
-  --navy-900: #0B2F47; /* "SMILE" wordmark deep ocean blue */
-  --navy-800: #006398; /* Left capsule half primary blue */
-  --navy-700: #0E6FA8;
-  --blue-600: #006398; /* Capsule primary blue */
-  --blue-500: #137FB9; /* "Care" wordmark mid-cerulean */
-  --blue-400: #2A9FD8; /* Right capsule half & sparkle sky blue */
-  --blue-300: #7EC8EC;
-  --blue-200: #CFE8FB; /* Light capsule tint */
-  --blue-100: #E0F1FD;
-  --blue-50: #EEF7FD;
+  /* Light & Bright SMILECare Capsule Sky-Blue Scale (Zero Dark Colors) */
+  --navy-950: #137FB9;
+  --navy-900: #137FB9; /* Primary bright logo blue (replaces all dark navy) */
+  --navy-800: #1988C4;
+  --navy-700: #2293CF;
+  --blue-600: #1683BE;
+  --blue-500: #2A9FD8; /* Signature bright capsule sky blue */
+  --blue-400: #4AB3E6;
+  --blue-300: #8AD0F2;
+  --blue-200: #CBE9FA;
+  --blue-100: #E3F4FD;
+  --blue-50: #F0F9FE;
 
-  /* Bridge all legacy variables to SMILECare Logo Blues + White (Zero Black) */
-  --brand: #006398;
-  --brand-2: #2A9FD8;
-  --brand-deep: #0B2F47;
-  --brand-dark: #0B2F47;
-  --brand-50: #EAF6FD;
-  --brand-100: #D5ECFA;
-  --brand-soft: #EAF6FD;
-  --brand-line: rgba(0, 99, 152, 0.24);
-  --brand-grad: linear-gradient(135deg, #0B2F47 0%, #006398 52%, #2A9FD8 100%);
-  --card-dark-grad: linear-gradient(140deg, #0B2F47 0%, #006398 56%, #137FB9 100%);
+  /* Bridge legacy variables to Bright Sky-Blue & Soft White */
+  --brand: #1988C4;
+  --brand-2: #39AAE0;
+  --brand-deep: #137FB9;
+  --brand-dark: #137FB9;
+  --brand-50: #EDF8FE;
+  --brand-100: #D9EFFC;
+  --brand-soft: #EDF8FE;
+  --brand-line: rgba(42, 159, 216, 0.25);
+  --brand-grad: linear-gradient(135deg, #1684BF 0%, #2A9FD8 58%, #52B9EA 100%);
+  --card-dark-grad: linear-gradient(135deg, #1684BF 0%, #2A9FD8 60%, #4EB6E8 100%);
 
-  --bg: #EEF7FD;
+  --bg: #F2F9FE;
   --card: #FFFFFF;
   --surface-white: #FFFFFF;
-  --surface-clinical: #EEF7FD;
-  --surface-subtle: #F5FAFE;
-  --line: #D4E9F9;
-  --soft-line: #C8E3F7;
-  --border-slate: #CFE8FB;
-  --border-strong: #AED8F5;
+  --surface-clinical: #F2F9FE;
+  --surface-subtle: #F7FCFF;
+  --line: #D8EEFB;
+  --soft-line: #CEE9FA;
+  --border-slate: #D5ECFA;
+  --border-strong: #B6DFF7;
 
-  /* Typography — Logo Deep Ocean & Cerulean Blues Only (Zero Black) */
-  --ink: #0B2F47;
-  --ink-2: #14496B;
-  --ink-3: #2B6285;
-  --muted: #527E9B;
-  --ink-strong: #0B2F47;
-  --ink-body: #184E70;
-  --ink-muted: #527E9B;
+  /* Readable Medium-Blue Typography (Zero Black, Zero Heavy Dark Navy) */
+  --ink: #155B84;
+  --ink-2: #1E6B98;
+  --ink-3: #367CA6;
+  --muted: #5E95B5;
+  --ink-strong: #155B84;
+  --ink-body: #246D97;
+  --ink-muted: #5E95B5;
 
-  /* Semantic Tokens in Logo Blue Scale */
-  --brand-primary: #006398;
-  --brand-primary-hover: #0B2F47;
-  --brand-primary-soft: #EAF6FD;
+  /* Semantic Tokens — Soft & Bright Sky-Blue Tones Only */
+  --brand-primary: #1988C4;
+  --brand-primary-hover: #137FB9;
+  --brand-primary-soft: #EDF8FE;
   --brand-teal: #2A9FD8;
-  --brand-teal-hover: #006398;
-  --brand-teal-soft: #E0F1FD;
+  --brand-teal-hover: #1988C4;
+  --brand-teal-soft: #E3F4FD;
 
-  --status-healthy: #006398;
-  --status-healthy-bg: #E0F1FD;
-  --status-healthy-fg: #0B2F47;
+  --status-healthy: #1988C4;
+  --status-healthy-bg: #E3F4FD;
+  --status-healthy-fg: #136B9C;
 
-  --status-warning: #137FB9;
-  --status-warning-bg: #CFE8FB;
-  --status-warning-fg: #0B2F47;
+  --status-warning: #2A9FD8;
+  --status-warning-bg: #EDF8FE;
+  --status-warning-fg: #1674A8;
 
-  --status-critical: #0B2F47;
-  --status-critical-bg: #0B2F47;
+  --status-critical: #1988C4;
+  --status-critical-bg: #2A9FD8;
   --status-critical-fg: #FFFFFF;
 
-  --status-offline: #2B6285;
-  --status-offline-bg: #E2F0FA;
-  --status-offline-fg: #0B2F47;
+  --status-offline: #367CA6;
+  --status-offline-bg: #E8F5FD;
+  --status-offline-fg: #186A96;
 
-  --red-ink: #0B2F47;
+  --red-ink: #1674A8;
 
-  /* Radii & Soft Cerulean Shadows */
+  /* Radii & Airy Sky Shadows */
   --radius: 24px;
   --radius-sm: 14px;
   --radius-md: 16px;
   --radius-lg: 22px;
   --radius-xl: 26px;
-  --shadow-soft: 0 10px 28px rgba(11, 47, 71, 0.07);
-  --shadow-lift: 0 16px 36px rgba(11, 47, 71, 0.13);
-  --shadow-blue: 0 12px 28px rgba(0, 99, 152, 0.25);
-  --shadow-xs: 0 2px 6px rgba(11, 47, 71, 0.05);
-  --shadow-sm: 0 8px 22px rgba(11, 47, 71, 0.07);
-  --shadow-md: 0 14px 32px rgba(11, 47, 71, 0.11);
-  --shadow-lg: 0 22px 48px rgba(11, 47, 71, 0.18);
+  --shadow-soft: 0 10px 28px rgba(25, 136, 196, 0.08);
+  --shadow-lift: 0 16px 36px rgba(25, 136, 196, 0.14);
+  --shadow-blue: 0 12px 28px rgba(42, 159, 216, 0.26);
+  --shadow-xs: 0 2px 8px rgba(25, 136, 196, 0.06);
+  --shadow-sm: 0 8px 22px rgba(25, 136, 196, 0.08);
+  --shadow-md: 0 14px 32px rgba(25, 136, 196, 0.12);
+  --shadow-lg: 0 20px 44px rgba(25, 136, 196, 0.16);
 }
 
 html,
@@ -98,39 +98,54 @@ body {
   color: var(--ink);
 }
 
-/* Force zero black across legacy selectors */
 h1, h2, h3, h4, b, strong, th, td, label, input, select, textarea {
   color: inherit;
 }
 h1, h2, h3, h4 {
-  color: var(--navy-900);
+  color: var(--ink);
 }
 
-/* ---------- Buttons & Interactive Pills (Dark Blue + Blue + White) ---------- */
+/* Brighten SMILECare wordmark so even "SMILE" uses bright logo blue instead of dark navy */
+.brand-name b,
+.splash-wm b {
+  color: #137FB9 !important;
+}
+.brand-name i,
+.splash-wm i {
+  color: #2A9FD8 !important;
+}
+.brand-logo.light .brand-name b {
+  color: #FFFFFF !important;
+}
+.brand-logo.light .brand-name i {
+  color: #E3F4FD !important;
+}
+
+/* ---------- Buttons & Interactive Pills (Bright Sky-Blue + White) ---------- */
 .btn-primary {
   background: var(--card-dark-grad) !important;
-  border-color: var(--navy-900) !important;
+  border-color: #1988C4 !important;
   color: #FFFFFF !important;
   box-shadow: var(--shadow-blue);
 }
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(140deg, #072235 0%, #0B2F47 55%, #006398 100%) !important;
+  background: linear-gradient(135deg, #137FB9 0%, #2193CD 60%, #3CAEE3 100%) !important;
   transform: translateY(-1px);
 }
 .btn-outline {
   background: #FFFFFF !important;
   border: 1.5px solid var(--blue-200) !important;
-  color: var(--navy-800) !important;
+  color: #1674A8 !important;
 }
 .btn-outline:hover:not(:disabled) {
   background: var(--blue-50) !important;
   border-color: var(--blue-500) !important;
-  color: var(--navy-900) !important;
+  color: #137FB9 !important;
 }
 .btn-danger,
 .btn.danger {
-  background: var(--navy-900) !important;
-  border-color: var(--navy-900) !important;
+  background: #2A9FD8 !important;
+  border-color: #2A9FD8 !important;
   color: #FFFFFF !important;
 }
 .nav-item.signout,
@@ -138,16 +153,17 @@ h1, h2, h3, h4 {
 .more-link.danger svg,
 .more-item.danger,
 .more-item.danger svg {
-  color: var(--navy-800) !important;
+  color: #1988C4 !important;
 }
 .nav-item.signout:hover {
   background: var(--blue-100) !important;
-  color: var(--navy-900) !important;
+  color: #137FB9 !important;
 }
 
 /* ---------- Sidebar & Sticky Header ---------- */
 .sidebar {
   border: 1px solid var(--line) !important;
+  background: #FFFFFF !important;
 }
 .nav-item.active {
   background: var(--card-dark-grad) !important;
@@ -169,12 +185,12 @@ h1, h2, h3, h4 {
   border-radius: 12px;
   border: 1px solid var(--border-slate);
   background: var(--blue-50);
-  color: var(--navy-800);
+  color: #1988C4;
   cursor: pointer;
 }
 .sidebar-collapse-btn:hover {
   background: var(--blue-100);
-  color: var(--navy-900);
+  color: #137FB9;
 }
 
 @media (min-width: 901px) {
@@ -204,11 +220,11 @@ h1, h2, h3, h4 {
 
 .header {
   flex-shrink: 0;
-  background: rgba(238, 247, 253, 0.96) !important;
-  border-bottom: 1px solid rgba(207, 232, 251, 0.8) !important;
+  background: rgba(242, 249, 254, 0.96) !important;
+  border-bottom: 1px solid rgba(203, 233, 250, 0.8) !important;
 }
 .bell-count {
-  background: var(--navy-900) !important;
+  background: #2A9FD8 !important;
   color: #FFFFFF !important;
 }
 .avatar {
@@ -216,7 +232,7 @@ h1, h2, h3, h4 {
   color: #FFFFFF !important;
 }
 
-/* ---------- Network & Sync Pill (Blue Shades Only) ---------- */
+/* ---------- Network & Sync Pill ---------- */
 .net-sync-pill {
   display: inline-flex !important;
   align-items: center;
@@ -227,7 +243,7 @@ h1, h2, h3, h4 {
   font-weight: 600;
   border: 1px solid var(--blue-200);
   background: #FFFFFF;
-  color: var(--navy-900);
+  color: #1674A8;
   white-space: nowrap;
   box-shadow: var(--shadow-xs);
 }
@@ -236,33 +252,33 @@ h1, h2, h3, h4 {
   height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
-  background: var(--blue-500);
+  background: #2A9FD8;
 }
 .net-sync-pill.tone-online {
   border-color: var(--blue-200);
   background: #FFFFFF;
-  color: var(--navy-800);
+  color: #1674A8;
 }
 .net-sync-pill.tone-syncing {
   border-color: var(--blue-400);
   background: var(--blue-50);
-  color: var(--navy-900);
+  color: #137FB9;
 }
 .net-sync-pill.tone-offline {
-  border-color: var(--navy-800);
-  background: var(--navy-900);
+  border-color: #2A9FD8;
+  background: #2A9FD8;
   color: #FFFFFF;
 }
 .net-sync-pill.tone-offline .pill-dot {
-  background: var(--blue-300);
+  background: #FFFFFF;
 }
 .offline-bar {
-  background: var(--navy-900) !important;
+  background: #2A9FD8 !important;
   color: #FFFFFF !important;
   border: 0 !important;
 }
 
-/* ---------- Health & Fitness Mobile UI-Kit Dark-Blue Cards ---------- */
+/* ---------- Light & Bright Sky-Blue UI-Kit Cards ---------- */
 .stats .stat {
   border: 1px solid var(--line);
   border-radius: 24px;
@@ -270,7 +286,6 @@ h1, h2, h3, h4 {
   box-shadow: var(--shadow-soft);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
-/* Lead KPI card & active KPI card use signature UI-Kit Dark Blue */
 .stats .stat:first-child,
 .stats .stat.stat-active,
 .card-dark {
@@ -282,7 +297,7 @@ h1, h2, h3, h4 {
 .stats .stat:first-child .stat-label,
 .stats .stat.stat-active .stat-label,
 .card-dark .muted {
-  color: rgba(219, 234, 254, 0.88) !important;
+  color: rgba(255, 255, 255, 0.9) !important;
 }
 .stats .stat:first-child .stat-value,
 .stats .stat.stat-active .stat-value,
@@ -294,11 +309,11 @@ h1, h2, h3, h4 {
 .stats .stat:first-child .stat-note,
 .stats .stat:first-child .note-red,
 .stats .stat.stat-active .stat-note {
-  color: #CFE8FB !important;
+  color: #EAF7FE !important;
 }
 .stats .stat:first-child .stat-icon,
 .stats .stat.stat-active .stat-icon {
-  background: rgba(255, 255, 255, 0.16) !important;
+  background: rgba(255, 255, 255, 0.22) !important;
   color: #FFFFFF !important;
 }
 .stats .stat:first-child .stat-icon svg,
@@ -309,32 +324,32 @@ h1, h2, h3, h4 {
 }
 .stat-note,
 .note-red {
-  color: var(--blue-600) !important;
+  color: #1988C4 !important;
 }
 
-/* Resident Stat Strip — Dark Blue & Crisp White Kit Tiles */
+/* Resident Stat Strip — Soft White & Sky-Blue Kit Card */
 .stat-strip {
-  background: var(--card-dark-grad) !important;
-  border: 0 !important;
+  background: #FFFFFF !important;
+  border: 1px solid var(--line) !important;
   border-radius: 24px !important;
-  color: #FFFFFF !important;
-  box-shadow: var(--shadow-blue) !important;
+  color: var(--ink) !important;
+  box-shadow: var(--shadow-soft) !important;
 }
 .stat-strip > div {
-  border-color: rgba(255, 255, 255, 0.16) !important;
+  border-color: var(--line) !important;
 }
 .stat-strip i {
-  background: rgba(255, 255, 255, 0.16) !important;
-  color: #FFFFFF !important;
+  background: var(--blue-50) !important;
+  color: #2A9FD8 !important;
 }
 .stat-strip small {
-  color: #CFE8FB !important;
+  color: var(--muted) !important;
 }
 .stat-strip b {
-  color: #FFFFFF !important;
+  color: var(--ink) !important;
 }
 
-/* Dark-Blue Cards for ID Card, Reminder, Appointments Highlight */
+/* Bright Sky-Blue Highlight Cards */
 .id-card,
 .reminder,
 .nearest-hero,
@@ -350,48 +365,48 @@ h1, h2, h3, h4 {
   color: #FFFFFF !important;
 }
 
-/* Unit Queue Tiles & Badges — Pure Blue Shades */
+/* Unit Queue Tiles & Badges — Soft Airy Sky Tones */
 .num-served {
   background: var(--blue-50) !important;
   border: 1px solid var(--blue-200) !important;
 }
 .num-served b,
 .num-served small {
-  color: var(--navy-900) !important;
+  color: #1674A8 !important;
 }
 .num-queue {
-  background: var(--navy-900) !important;
-  border: 1px solid var(--navy-900) !important;
+  background: #E1F3FD !important;
+  border: 1px solid #9BD6F4 !important;
 }
 .num-queue b,
 .num-queue small {
-  color: #FFFFFF !important;
+  color: #136B9C !important;
 }
 .dot-pill.green,
 .dot-pill.blue,
 .pill-ok {
   background: var(--blue-100) !important;
-  color: var(--navy-800) !important;
+  color: #136B9C !important;
   border-color: var(--blue-200) !important;
 }
 .pill-wait,
 .prio,
 .ticket-prio {
-  background: var(--navy-800) !important;
+  background: #2A9FD8 !important;
   color: #FFFFFF !important;
-  border-color: var(--navy-800) !important;
+  border-color: #2A9FD8 !important;
 }
 .dash-card .alert-item b::after {
-  background: var(--blue-500) !important;
+  background: #2A9FD8 !important;
 }
 .dash-card .alert-item small {
   color: var(--muted) !important;
 }
 .online-dot {
-  background: var(--blue-500) !important;
+  background: #2A9FD8 !important;
 }
 
-/* Badges & Status Pills — Harmonized Blue Scale */
+/* Badges & Status Pills — Light & Bright Sky Scale */
 .badge,
 .status-pill {
   display: inline-flex;
@@ -407,7 +422,7 @@ h1, h2, h3, h4 {
 .badge-blue,
 .status-pill.good {
   background: var(--blue-100) !important;
-  color: var(--navy-800) !important;
+  color: #136B9C !important;
   border-color: var(--blue-200) !important;
 }
 .badge-amber,
@@ -415,14 +430,14 @@ h1, h2, h3, h4 {
 .status-pill.warn,
 .status-pill.neutral {
   background: var(--blue-50) !important;
-  color: var(--navy-900) !important;
+  color: #1988C4 !important;
   border: 1px solid var(--blue-200) !important;
 }
 .badge-red,
 .status-pill.crit {
-  background: var(--navy-900) !important;
+  background: #2A9FD8 !important;
   color: #FFFFFF !important;
-  border-color: var(--navy-900) !important;
+  border-color: #2A9FD8 !important;
 }
 
 .delta-badge {
@@ -437,11 +452,11 @@ h1, h2, h3, h4 {
 }
 .delta-badge.pos {
   background: var(--blue-100);
-  color: var(--navy-800);
+  color: #136B9C;
 }
 .delta-badge.neg,
 .delta-badge.disp {
-  background: var(--navy-900);
+  background: #2A9FD8;
   color: #FFFFFF;
 }
 
@@ -449,21 +464,21 @@ h1, h2, h3, h4 {
 .elig.ok {
   background: var(--blue-50) !important;
   border: 1px solid var(--blue-300) !important;
-  color: var(--navy-900) !important;
+  color: var(--ink) !important;
 }
 .alert-err,
 .elig.bad {
-  background: var(--navy-900) !important;
-  border: 1px solid var(--navy-900) !important;
-  color: #FFFFFF !important;
+  background: #E1F3FD !important;
+  border: 1px solid #7EC8EC !important;
+  color: #136B9C !important;
 }
 
-/* ---------- Resident Hero Carousel (Pure Dark-Blue UI Kit Card, Zero Photos) ---------- */
+/* ---------- Resident Hero Carousel (Bright Sky-Cerulean Card) ---------- */
 .hero-carousel {
   position: relative;
   border-radius: 26px;
   overflow: hidden;
-  min-height: 220px;
+  min-height: 215px;
   background: var(--card-dark-grad);
   box-shadow: var(--shadow-blue);
   color: #FFFFFF;
@@ -476,7 +491,7 @@ h1, h2, h3, h4 {
   width: 240px;
   height: 240px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(42, 159, 216, 0.34) 0%, rgba(42, 159, 216, 0) 70%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 70%);
   pointer-events: none;
 }
 .hero-carousel::after {
@@ -487,7 +502,7 @@ h1, h2, h3, h4 {
   width: 190px;
   height: 190px;
   border-radius: 50%;
-  border: 24px solid rgba(255, 255, 255, 0.06);
+  border: 24px solid rgba(255, 255, 255, 0.12);
   pointer-events: none;
 }
 .hero-slide-content {
@@ -506,8 +521,8 @@ h1, h2, h3, h4 {
   align-self: flex-start;
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.34);
   color: #FFFFFF;
   font-size: 11.5px;
   font-weight: 600;
@@ -521,7 +536,7 @@ h1, h2, h3, h4 {
   margin: 0;
 }
 .hero-slide-content p {
-  color: #DCF0FC;
+  color: #F0FAFF;
   font-size: 14px;
   line-height: 1.5;
   margin: 0;
@@ -547,7 +562,7 @@ h1, h2, h3, h4 {
   height: 7px;
   border-radius: 999px;
   border: none;
-  background: rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.42);
   cursor: pointer;
   padding: 0;
   transition: all 0.2s ease;
@@ -565,8 +580,8 @@ h1, h2, h3, h4 {
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(11, 47, 71, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.2);
   color: #FFFFFF;
   display: inline-flex;
   align-items: center;
@@ -574,10 +589,10 @@ h1, h2, h3, h4 {
   cursor: pointer;
 }
 .hero-ctrl-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.34);
 }
 
-/* ---------- MHO Operational Briefing Card (Compact Dark Blue) ---------- */
+/* ---------- MHO Operational Briefing Card (Bright Sky-Blue) ---------- */
 .mho-briefing {
   position: relative;
   border-radius: 26px;
@@ -597,7 +612,7 @@ h1, h2, h3, h4 {
   font-size: 20px;
 }
 .mho-briefing p {
-  color: #D5ECFA;
+  color: #EEF9FF;
   font-size: 13.5px;
   margin: 0;
 }
@@ -607,8 +622,8 @@ h1, h2, h3, h4 {
   gap: 10px;
 }
 .mho-brief-tile {
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.32);
   border-radius: 16px;
   padding: 11px 13px;
 }
@@ -617,7 +632,7 @@ h1, h2, h3, h4 {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #CFE8FB;
+  color: #ECF8FF;
   margin-bottom: 3px;
 }
 .mho-brief-tile b {
@@ -629,11 +644,11 @@ h1, h2, h3, h4 {
   text-overflow: ellipsis;
 }
 
-/* ---------- New UI-Kit Landing Page Styles (Zero AI Photos) ---------- */
+/* ---------- Light & Bright UI-Kit Landing Page ---------- */
 .uikit-lp {
   min-height: 100vh;
-  background: linear-gradient(180deg, #F5FAFE 0%, #EAF6FD 50%, #F5FAFE 100%);
-  color: var(--navy-900);
+  background: linear-gradient(180deg, #F8FCFF 0%, #EDF8FE 50%, #F8FCFF 100%);
+  color: var(--ink);
   overflow-x: clip;
 }
 .uikit-nav {
@@ -667,7 +682,7 @@ h1, h2, h3, h4 {
   border-radius: 999px;
   background: #FFFFFF;
   border: 1px solid var(--blue-200);
-  color: var(--blue-600);
+  color: #1988C4;
   font-size: 12.5px;
   font-weight: 600;
   box-shadow: var(--shadow-xs);
@@ -677,11 +692,11 @@ h1, h2, h3, h4 {
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.025em;
-  color: var(--navy-900);
+  color: #155B84;
   margin: 16px 0 14px;
 }
 .uikit-hero h1 span {
-  color: var(--blue-600);
+  color: #2A9FD8;
 }
 .uikit-hero-sub {
   font-size: 16.5px;
@@ -703,7 +718,7 @@ h1, h2, h3, h4 {
   border-radius: 34px;
   padding: 20px;
   border: 1px solid var(--blue-200);
-  box-shadow: 0 26px 60px rgba(11, 47, 71, 0.14);
+  box-shadow: 0 24px 56px rgba(25, 136, 196, 0.14);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -716,7 +731,7 @@ h1, h2, h3, h4 {
   box-shadow: var(--shadow-blue);
 }
 .uikit-dark-widget small {
-  color: #CFE8FB;
+  color: #ECF8FF;
   font-size: 12px;
   display: block;
 }
@@ -731,7 +746,7 @@ h1, h2, h3, h4 {
 .uikit-prog {
   height: 8px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.28);
   overflow: hidden;
 }
 .uikit-prog > span {
@@ -760,7 +775,7 @@ h1, h2, h3, h4 {
 .uikit-mini-card b {
   display: block;
   font-size: 19px;
-  color: var(--navy-900);
+  color: var(--ink);
   margin-top: 3px;
 }
 .uikit-kpi-band {
@@ -784,7 +799,7 @@ h1, h2, h3, h4 {
 }
 .uikit-kpi-band span {
   font-size: 13px;
-  color: #CFE8FB;
+  color: #EEF9FF;
 }
 .uikit-section {
   max-width: 1220px;
@@ -817,7 +832,7 @@ h1, h2, h3, h4 {
   color: #FFFFFF;
 }
 .uikit-feat-card.dark p {
-  color: #D5ECFA;
+  color: #EEF9FF !important;
 }
 .uikit-ic-box {
   width: 48px;
@@ -826,10 +841,10 @@ h1, h2, h3, h4 {
   display: grid;
   place-items: center;
   background: var(--blue-50);
-  color: var(--blue-600);
+  color: #2A9FD8;
 }
 .uikit-feat-card.dark .uikit-ic-box {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.22);
   color: #FFFFFF;
 }
 .uikit-steps-grid {
@@ -858,7 +873,7 @@ h1, h2, h3, h4 {
   margin: 0 0 4px;
 }
 .uikit-cta-banner p {
-  color: #D5ECFA;
+  color: #EEF9FF;
   margin: 0;
 }
 
@@ -879,7 +894,7 @@ h1, h2, h3, h4 {
     top: 0;
     z-index: 2;
     background: var(--blue-50);
-    color: var(--navy-800);
+    color: #1674A8;
   }
 }
 .quick-actions,
@@ -894,35 +909,45 @@ h1, h2, h3, h4 {
 .regulatory-banner {
   background: var(--blue-50);
   border: 1px solid var(--blue-200);
-  border-left: 4px solid var(--blue-600);
+  border-left: 4px solid #2A9FD8;
   border-radius: 14px;
   padding: 10px 14px;
   font-size: 12.5px;
   line-height: 1.45;
-  color: var(--navy-800);
+  color: var(--ink-2);
 }
 
-/* ---------- Map Pins in Pure Dark Blue & Blue ---------- */
+/* ---------- Map Pins in Bright Sky Blue & White ---------- */
 .map-pin {
   background: #FFFFFF !important;
-  color: var(--navy-900) !important;
-  border-color: var(--blue-500) !important;
+  color: var(--ink) !important;
+  border-color: #2A9FD8 !important;
 }
 .map-pin.has-unit.unit-on,
 .map-pin.near,
 .truck-pin.on {
-  background: var(--navy-900) !important;
+  background: #1988C4 !important;
   color: #FFFFFF !important;
-  border-color: var(--navy-900) !important;
+  border-color: #1988C4 !important;
+}
+.pin-truck,
+.truck-dot,
+.ask-fab::after {
+  background: #2A9FD8 !important;
+  color: #FFFFFF !important;
+}
+.map-pin::after,
+.map-pin.has-unit.unit-on::after {
+  border-top-color: #1988C4 !important;
 }
 
-/* ---------- Sunlight High-Contrast Full-Screen QR Modal (Dark Blue + White) ---------- */
+/* ---------- Fullscreen QR Modal (Light Sky Blue + White) ---------- */
 .sunlight-qr-overlay {
   position: fixed;
   inset: 0;
   z-index: 1200;
-  background: #FFFFFF;
-  color: var(--navy-900);
+  background: #F4FAFE;
+  color: var(--ink);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -932,12 +957,12 @@ h1, h2, h3, h4 {
 }
 .sunlight-qr-frame {
   background: #FFFFFF;
-  border: 4px solid var(--navy-900);
+  border: 3px solid #2A9FD8;
   border-radius: 28px;
   padding: 24px;
   max-width: 360px;
   width: 100%;
-  box-shadow: 0 20px 48px rgba(11, 47, 71, 0.16);
+  box-shadow: 0 20px 48px rgba(25, 136, 196, 0.16);
 }
 
 /* ---------- Side-by-Side Sync Conflict Diff ---------- */
@@ -947,14 +972,27 @@ h1, h2, h3, h4 {
   gap: 14px;
 }
 .diff-box {
-  background: var(--navy-900);
-  color: #E5F3FD;
+  background: var(--blue-50);
+  border: 1px solid var(--blue-200);
+  color: var(--ink);
   padding: 14px;
   border-radius: 16px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
   overflow-x: auto;
   margin: 0;
+}
+
+.unit-dist-head b,
+.unit-row b,
+.ask-chat .bubble.assistant,
+.rpage .sec-title,
+.more-item {
+  color: var(--ink) !important;
+}
+.unit-icon {
+  background: var(--blue-50) !important;
+  color: #2A9FD8 !important;
 }
 
 /* ---------- Tablet Responsive Rules (≤ 1100px) ---------- */
@@ -983,7 +1021,7 @@ h1, h2, h3, h4 {
   }
 }
 
-/* ---------- Mobile Responsive Rules — Health & Fitness App Kit (≤ 767px) ---------- */
+/* ---------- Mobile Responsive Rules (≤ 767px) ---------- */
 @media (max-width: 767px) {
   .van-split-pane,
   .diff-grid,
@@ -992,7 +1030,22 @@ h1, h2, h3, h4 {
     grid-template-columns: 1fr;
   }
   .uikit-nav {
-    padding: 16px 18px;
+    padding: 14px 14px !important;
+    gap: 8px !important;
+  }
+  .uikit-nav .brand-wm small {
+    display: none !important;
+  }
+  .uikit-nav .brand-logo {
+    --bl: 38px !important;
+  }
+  .uikit-nav-links {
+    gap: 6px !important;
+  }
+  .uikit-nav-links .btn.sm {
+    padding: 0 12px !important;
+    font-size: 13px !important;
+    min-width: 0 !important;
   }
   .uikit-nav-hide-sm {
     display: none !important;
@@ -1019,7 +1072,6 @@ h1, h2, h3, h4 {
     right: 16px;
   }
 
-  /* Mobile UI-Kit Card Polish: Prominent Dark-Blue Cards + Clean White Cards */
   .card,
   .table-card {
     border-radius: 24px !important;
@@ -1029,10 +1081,10 @@ h1, h2, h3, h4 {
     background: #FFFFFF !important;
     border: 1px solid var(--blue-200) !important;
     padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
-    box-shadow: 0 14px 36px rgba(11, 47, 71, 0.16) !important;
+    box-shadow: 0 14px 36px rgba(25, 136, 196, 0.15) !important;
   }
   .bottom-nav .bn-item.active {
-    color: var(--navy-900) !important;
+    color: #1988C4 !important;
   }
   .bottom-nav .bn-item,
   .btn,
@@ -1048,7 +1100,6 @@ h1, h2, h3, h4 {
     text-overflow: ellipsis;
   }
 
-  /* Stacked Scannable Data Cards on Mobile */
   .table-wrap {
     overflow-x: visible !important;
   }
@@ -1097,47 +1148,94 @@ h1, h2, h3, h4 {
   }
 }
 
-/* Eliminate remaining dark/charcoal mobile overrides from legacy index.css */
-.unit-dist-head b,
-.unit-row b,
-.ask-chat .bubble.assistant,
-.rpage .sec-title,
-.more-item {
-  color: var(--navy-900) !important;
-}
-.unit-icon {
-  background: var(--blue-50) !important;
-  color: var(--blue-600) !important;
+/* ============================================================================
+ * ZERO BLACK / DARK OUTLINES ANYWHERE (Cards, Inputs, Buttons, Checkboxes, Map)
+ * ============================================================================ */
+*,
+*::before,
+*::after {
+  outline-color: rgba(42, 159, 216, 0.35);
 }
 
-/* Map Pin & Floating Assistant Blue-Shade Polish + Mobile Landing Nav Fit */
-.pin-truck,
-.truck-dot,
-.ask-fab::after {
-  background: var(--blue-500) !important;
-  color: #FFFFFF !important;
+button:focus,
+button:focus-visible,
+input:focus,
+input:focus-visible,
+select:focus,
+select:focus-visible,
+textarea:focus,
+textarea:focus-visible,
+a:focus,
+a:focus-visible,
+[tabindex]:focus,
+[tabindex]:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(42, 159, 216, 0.24) !important;
 }
-.map-pin::after,
-.map-pin.has-unit.unit-on::after {
-  border-top-color: var(--navy-900) !important;
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: #2A9FD8 !important;
 }
-@media (max-width: 560px) {
-  .uikit-nav {
-    padding: 14px 14px !important;
-    gap: 8px !important;
-  }
-  .uikit-nav .brand-wm small {
-    display: none !important;
-  }
-  .uikit-nav .brand-logo {
-    --bl: 38px !important;
-  }
-  .uikit-nav-links {
-    gap: 6px !important;
-  }
-  .uikit-nav-links .btn.sm {
-    padding: 0 12px !important;
-    font-size: 13px !important;
-    min-width: 0 !important;
-  }
+
+/* Soft borderless floating cards (rely on soft sky shadow instead of outlines) */
+.card,
+.table-card,
+.sidebar,
+.bottom-nav,
+.bottom-nav.bn-fixed,
+.stats .stat,
+.uikit-feat-card,
+.uikit-phone-card,
+.appt-card,
+.quick,
+.activity {
+  border: 0 !important;
+  box-shadow: var(--shadow-soft) !important;
+}
+
+.btn-primary {
+  border: 0 !important;
+}
+.btn-outline,
+.btn-filter,
+.chip,
+.pill-btn,
+.uikit-pill,
+.net-sync-pill {
+  border: 1px solid #CBE9FA !important;
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  border: 1px solid #D2ECFB !important;
+  outline: none !important;
+}
+
+/* Override Leaflet's default black + / - zoom buttons and black border */
+.leaflet-touch .leaflet-bar,
+.leaflet-bar {
+  border: 0 !important;
+  border-radius: 14px !important;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(25, 136, 196, 0.16) !important;
+}
+.leaflet-bar a,
+.leaflet-bar a:hover {
+  background: #FFFFFF !important;
+  color: #1988C4 !important;
+  border-bottom: 1px solid #E3F4FD !important;
+}
+.leaflet-bar a:last-child {
+  border-bottom: 0 !important;
+}
+.leaflet-container a {
+  color: #1988C4 !important;
+}
+
+.search input,
+.search input:focus {
+  border: 0 !important;
+  box-shadow: none !important;
 }

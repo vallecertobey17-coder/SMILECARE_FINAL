@@ -86,7 +86,7 @@ export function QrScannerModal({
             minHeight: cameraActive ? 260 : 48,
             borderRadius: 14,
             overflow: 'hidden',
-            background: cameraActive ? '#0B2F47' : '#EEF7FD',
+            background: cameraActive ? '#1988C4' : '#EEF7FD',
             border: '1px solid var(--border-slate)',
           }}
         />
