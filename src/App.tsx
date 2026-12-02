@@ -5,7 +5,8 @@ import { DataProvider, useStore } from './lib/store'
 import { ToastProvider } from './components/ui'
 import { Layout, type NavItem } from './components/Layout'
 import { AccessDenied } from './components/AccessDenied'
-import { can, currentSession, logout, verifyServerSession, type Permission, type Session } from './lib/auth'
+import { can, currentSession, logout, REMOTE_SIGNOUT_EVENT, terminateLocalSession, verifyServerSession, type Permission, type Session } from './lib/auth'
+import { setRemoteTerminationHandler } from './lib/api'
 import { useReadState } from './lib/readState'
 import { ResidentContext } from './pages/resident/context'
 import Home from './pages/Home'
@@ -129,6 +130,20 @@ function Router() {
     setActor(session ? { name: session.name, role: session.role } : null)
   }, [session, setActor])
 
+  // Lost-device protection: the server locked this account or signed it out everywhere
+  useEffect(() => {
+    setRemoteTerminationHandler((code, message) => {
+      void terminateLocalSession(code, message)
+    })
+    const onRemote = () => {
+      setSession(null)
+      go('login')
+      void refreshAll()
+    }
+    window.addEventListener(REMOTE_SIGNOUT_EVENT, onRemote)
+    return () => window.removeEventListener(REMOTE_SIGNOUT_EVENT, onRemote)
+  }, [go, refreshAll])
+
   const signOut = async () => {
     await logout()
     setSession(null)
@@ -164,6 +179,7 @@ function Router() {
           initialMode={route === 'register' ? 'register' : 'login'}
           onBack={() => go('home')}
           onLogin={async (s) => {
+            sessionStorage.removeItem('smilecare-signin-notice')
             startSplash()
             try {
               setSession(s)

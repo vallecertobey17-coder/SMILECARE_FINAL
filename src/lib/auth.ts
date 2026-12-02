@@ -1,6 +1,6 @@
 import type { AuthoritativeRole, StaffRole } from './types'
 import { apiRequest, setMemoryAccessToken } from './api'
-import { clearSensitiveOfflineCache } from './offlineDb'
+import { clearSensitiveOfflineCache, wipeAllLocalData } from './offlineDb'
 
 export type AccountKind = 'staff' | 'resident'
 
@@ -166,11 +166,42 @@ export async function verifyServerSession(): Promise<Session | null> {
       localStorage.removeItem(SESSION_CACHE_KEY)
       sessionStorage.removeItem(SESSION_CACHE_KEY)
       setMemoryAccessToken(null)
+      // The server no longer accepts this sign-in: don't leave health data behind on the device
+      await clearSensitiveOfflineCache()
       return null
     }
     // If offline (statusCode === 0), preserve cached session for offline field van operation
     return currentSession()
   }
+}
+
+export const SIGNIN_NOTICE_KEY = 'smilecare-signin-notice'
+export const REMOTE_SIGNOUT_EVENT = 'smilecare:remote-signout'
+
+/** Lock / sign-out-everywhere reached this device: wipe all saved data and return to sign-in. */
+let terminating = false
+export async function terminateLocalSession(code: string, message: string): Promise<void> {
+  if (terminating) return
+  terminating = true
+  try {
+    setMemoryAccessToken(null)
+    // Save the explanation first so the sign-in screen can show it however fast it appears
+    const text =
+      code === 'ACCOUNT_LOCKED'
+        ? message || 'This account was locked by the Municipal Health Office. Data saved on this device was erased.'
+        : 'You were signed out of all devices. Data saved on this device was erased. Please sign in again.'
+    await wipeAllLocalData()
+    sessionStorage.setItem(SIGNIN_NOTICE_KEY, text)
+    window.dispatchEvent(new CustomEvent(REMOTE_SIGNOUT_EVENT, { detail: { code, text } }))
+  } finally {
+    terminating = false
+  }
+}
+
+/** Sign out on every device (e.g. after losing a phone), then wipe this one. */
+export async function logoutEverywhere(): Promise<void> {
+  await apiRequest('/auth/logout-all', { method: 'POST' })
+  await terminateLocalSession('SESSION_REVOKED', '')
 }
 
 export async function logout(): Promise<void> {

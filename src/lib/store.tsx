@@ -429,6 +429,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
           idDocument: r.id_document_name ? String(r.id_document_name) : undefined,
           remarks: r.remarks ? String(r.remarks) : undefined,
           rowVersion: Number(r.row_version || 1),
+          hasAccount: r.account_user_id != null,
+          accountLocked: Boolean(r.account_locked_at),
+          accountLockedReason: r.account_locked_reason ? String(r.account_locked_reason) : undefined,
+          accountLockedAt: r.account_locked_at ? String(r.account_locked_at) : undefined,
         }))
 
         medicines = (medList.items || []).map((m) => {

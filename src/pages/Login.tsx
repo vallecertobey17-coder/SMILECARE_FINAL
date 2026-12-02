@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, Eye, EyeOff, ShieldCheck, Upload } from 'lucide-react'
 import { apiRequest } from '../lib/api'
 import { loginWithServer, registerResidentWithServer, type Session } from '../lib/auth'
@@ -58,7 +58,18 @@ export default function Login({
   const [showPw, setShowPw] = useState(false)
   const [agree, setAgree] = useState(false)
   const [err, setErr] = useState('')
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(() => {
+    return sessionStorage.getItem('smilecare-signin-notice') || ''
+  })
+  // The account can be locked/signed out while this screen is already open
+  useEffect(() => {
+    const onRemote = (e: Event) => {
+      const text = (e as CustomEvent<{ text?: string }>).detail?.text
+      if (text) setNotice(text)
+    }
+    window.addEventListener('smilecare:remote-signout', onRemote)
+    return () => window.removeEventListener('smilecare:remote-signout', onRemote)
+  }, [])
   const [busy, setBusy] = useState(false)
 
   const [resetStep, setResetStep] = useState<'email' | 'code'>('email')

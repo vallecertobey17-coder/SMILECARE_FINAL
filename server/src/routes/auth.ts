@@ -11,6 +11,7 @@ import {
   loadActiveUserById,
   REFRESH_COOKIE,
   requireAuth,
+  sessionBlockReason,
   setAuthCookies,
   sha256Hex,
   signAccessToken,
@@ -58,7 +59,7 @@ authRouter.post('/login', async (req, res) => {
   }
 
   const rows = await queryRows<RowDataPacket[]>(
-    `SELECT id, email, username, password_hash, full_name, role, is_active
+    `SELECT id, email, username, password_hash, full_name, role, is_active, locked_at
      FROM users
      WHERE LOWER(email) = ? OR LOWER(username) = ?
      LIMIT 1`,
@@ -102,10 +103,14 @@ authRouter.post('/login', async (req, res) => {
       ipAddress: req.ip,
       details: 'Inactive/revoked user attempted sign-in',
     })
-    res.status(403).json({
-      error: 'ACCOUNT_DEACTIVATED',
-      message: 'Your SMILECare account has been deactivated by the Municipal Health Office.',
-    })
+    res.status(403).json(
+      row.locked_at
+        ? {
+            error: 'ACCOUNT_LOCKED',
+            message: 'This account was locked by the Municipal Health Office to protect your data. Visit or call the MHO to unlock it.',
+          }
+        : { error: 'ACCOUNT_DEACTIVATED', message: 'Your SMILECare account has been deactivated by the Municipal Health Office.' }
+    )
     return
   }
 
@@ -263,6 +268,12 @@ authRouter.post('/refresh', async (req, res) => {
   const tokenRow = rows[0]
   if (!tokenRow || tokenRow.revoked_at || new Date(`${tokenRow.expires_at}Z`) <= new Date()) {
     clearAuthCookies(res)
+    // Locked account or "sign out of all devices": say so, so the device wipes its saved data
+    const blocked = tokenRow ? await sessionBlockReason(Number(tokenRow.user_id), 0) : null
+    if (blocked && (blocked.code === 'ACCOUNT_LOCKED' || blocked.code === 'SESSION_REVOKED')) {
+      res.status(401).json({ error: blocked.code, message: blocked.message })
+      return
+    }
     res.status(401).json({ error: 'INVALID_REFRESH_TOKEN', message: 'Refresh session expired or revoked.' })
     return
   }
@@ -298,6 +309,25 @@ authRouter.post('/refresh', async (req, res) => {
 })
 
 authRouter.post('/logout', optionalLogoutHandler)
+
+// "Sign out of all devices": every session issued before now stops working, on every device
+authRouter.post('/logout-all', requireAuth, async (req, res) => {
+  const me = req.user!
+  await execSql('UPDATE users SET sessions_revoked_at = UTC_TIMESTAMP() WHERE id = ?', [me.id])
+  await execSql('UPDATE refresh_tokens SET revoked_at = UTC_TIMESTAMP() WHERE user_id = ? AND revoked_at IS NULL', [me.id])
+  await writeSecurityAudit({
+    userId: me.id,
+    actorName: me.fullName,
+    actorRole: me.role,
+    eventType: 'SESSIONS_REVOKED',
+    resourceType: 'auth',
+    resourceId: String(me.id),
+    ipAddress: req.ip,
+    details: 'User signed out of all devices',
+  })
+  clearAuthCookies(res)
+  res.json({ ok: true, clearLocalPii: true })
+})
 
 async function optionalLogoutHandler(req: Parameters<typeof requireAuth>[0], res: Parameters<typeof requireAuth>[1]) {
   const rawRefresh = req.cookies?.[REFRESH_COOKIE]

@@ -208,7 +208,9 @@ adminRouter.patch('/staff/:id', async (req, res) => {
   )
 
   if (d.isActive === false) {
+    // Deactivation takes effect on every device right away, not after the 15-minute token expiry
     await execSql('UPDATE refresh_tokens SET revoked_at = UTC_TIMESTAMP() WHERE user_id = ?', [staffId])
+    await execSql('UPDATE users SET sessions_revoked_at = UTC_TIMESTAMP() WHERE id = ?', [staffId])
   }
 
   await writeSecurityAudit({

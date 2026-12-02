@@ -102,7 +102,15 @@ self.addEventListener('push', (event) => {
     ],
   }
 
-  event.waitUntil(self.registration.showNotification(title, options))
+  event.waitUntil(
+    Promise.all([
+      self.registration.showNotification(title, options),
+      // If SMILECare is open, let it play its own chime (browsers can't set a custom sound on system notifications)
+      self.clients
+        .matchAll({ type: 'window', includeUncontrolled: true })
+        .then((windows) => windows.forEach((w) => w.postMessage({ type: 'SMILECARE_NOTIFY_SOUND' }))),
+    ])
+  )
 })
 
 // 7. Deep-Link Focus / Open on Notification Click

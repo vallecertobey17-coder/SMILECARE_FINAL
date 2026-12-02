@@ -23,6 +23,7 @@ export default defineConfig({
         'icons/pwa-192x192.png',
         'icons/pwa-512x512.png',
         'icons/pwa-maskable-512x512.png',
+        'sounds/smilecare-notify.wav',
         'images/rolling-botika-outreach.webp',
         'images/community-consultation.webp',
         'images/vaccination-drive.webp',

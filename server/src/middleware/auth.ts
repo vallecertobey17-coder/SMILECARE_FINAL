@@ -183,13 +183,39 @@ export async function optionalAuth(req: Request, _res: Response, next: NextFunct
   const token = extractToken(req)
   if (!token) return next()
   try {
-    const decoded = jwt.verify(token, CONFIG.jwt.accessSecret) as { sub: string }
-    const user = await loadActiveUserById(Number(decoded.sub))
-    if (user) req.user = user
+    const decoded = jwt.verify(token, CONFIG.jwt.accessSecret) as { sub: string; iat?: number }
+    if (!(await sessionBlockReason(Number(decoded.sub), decoded.iat))) {
+      const user = await loadActiveUserById(Number(decoded.sub))
+      if (user) req.user = user
+    }
   } catch {
     // Ignore invalid/expired token for optional auth
   }
   next()
+}
+
+/** Why a signed-in user is no longer allowed in (null = allowed). */
+export async function sessionBlockReason(userId: number, issuedAtSec?: number): Promise<{ code: string; message: string } | null> {
+  const rows = await queryRows<RowDataPacket[]>(
+    'SELECT is_active, locked_at, sessions_revoked_at FROM users WHERE id = ? LIMIT 1',
+    [userId]
+  )
+  const row = rows[0]
+  if (!row) return { code: 'ACCOUNT_INACTIVE_OR_MISSING', message: 'Your account is no longer valid.' }
+  if (row.locked_at) {
+    return {
+      code: 'ACCOUNT_LOCKED',
+      message: 'This account was locked by the Municipal Health Office to protect your data. Visit or call the MHO to unlock it.',
+    }
+  }
+  if (!row.is_active) return { code: 'ACCOUNT_INACTIVE_OR_MISSING', message: 'Your account is inactive or no longer valid.' }
+  if (row.sessions_revoked_at && issuedAtSec !== undefined) {
+    const revokedSec = Math.floor(new Date(`${String(row.sessions_revoked_at).replace(' ', 'T')}Z`).getTime() / 1000)
+    if (issuedAtSec < revokedSec) {
+      return { code: 'SESSION_REVOKED', message: 'You were signed out of all devices. Please sign in again.' }
+    }
+  }
+  return null
 }
 
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
@@ -198,19 +224,27 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     res.status(401).json({ error: 'AUTHENTICATION_REQUIRED', message: 'Please sign in to continue.' })
     return
   }
+  let decoded: { sub: string; iat?: number }
   try {
-    const decoded = jwt.verify(token, CONFIG.jwt.accessSecret) as { sub: string }
-    const user = await loadActiveUserById(Number(decoded.sub))
-    if (!user) {
-      clearAuthCookies(res)
-      res.status(401).json({ error: 'ACCOUNT_INACTIVE_OR_MISSING', message: 'Your account is inactive or no longer valid.' })
-      return
-    }
-    req.user = user
-    next()
+    decoded = jwt.verify(token, CONFIG.jwt.accessSecret) as { sub: string; iat?: number }
   } catch {
     res.status(401).json({ error: 'TOKEN_EXPIRED_OR_INVALID', message: 'Your session has expired. Please sign in again.' })
+    return
   }
+  const blocked = await sessionBlockReason(Number(decoded.sub), decoded.iat)
+  if (blocked) {
+    clearAuthCookies(res)
+    res.status(401).json({ error: blocked.code, message: blocked.message })
+    return
+  }
+  const user = await loadActiveUserById(Number(decoded.sub))
+  if (!user) {
+    clearAuthCookies(res)
+    res.status(401).json({ error: 'ACCOUNT_INACTIVE_OR_MISSING', message: 'Your account is inactive or no longer valid.' })
+    return
+  }
+  req.user = user
+  next()
 }
 
 export function requireRole(...allowedRoles: UserRole[]) {

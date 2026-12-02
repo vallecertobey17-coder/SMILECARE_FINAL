@@ -51,11 +51,15 @@ residentsRouter.get('/', requireRole('ADMIN', 'DOCTOR', 'PHARMACIST', 'ROLLING_B
   )
 
   const rows = await queryRows<RowDataPacket[]>(
-    `SELECT id, qr_code_id, full_name, email, barangay, birthdate, sex, contact_number, address,
-            senior_pwd_pregnant, verification_status, remarks, id_document_name, is_walkin, registered_date, row_version, created_at
-     FROM residents
-     WHERE ${clauses.join(' AND ')}
-     ORDER BY id DESC
+    `SELECT r.id, r.qr_code_id, r.full_name, r.email, r.barangay, r.birthdate, r.sex, r.contact_number, r.address,
+            r.senior_pwd_pregnant, r.verification_status, r.remarks, r.id_document_name, r.is_walkin, r.registered_date,
+            r.row_version, r.created_at,
+            (SELECT u.id FROM users u WHERE u.resident_id = r.id LIMIT 1) AS account_user_id,
+            (SELECT u.locked_at FROM users u WHERE u.resident_id = r.id LIMIT 1) AS account_locked_at,
+            (SELECT u.locked_reason FROM users u WHERE u.resident_id = r.id LIMIT 1) AS account_locked_reason
+     FROM residents r
+     WHERE ${clauses.map((c) => c.replace(/\b(barangay|verification_status|is_walkin|full_name|qr_code_id|email|contact_number)\b/g, 'r.$1')).join(' AND ')}
+     ORDER BY r.id DESC
      LIMIT ? OFFSET ?`,
     [...params, limit, offset]
   )
@@ -387,6 +391,52 @@ residentsRouter.patch('/:id/verify', requireRole('ADMIN'), async (req, res) => {
 
   const updated = (await queryRows<RowDataPacket[]>('SELECT * FROM residents WHERE id = ?', [targetId]))[0]
   res.json({ resident: updated })
+})
+
+// Lost-phone protection: lock (or unlock) the resident's online account without touching health records
+residentsRouter.patch('/:id/account-lock', requireRole('ADMIN'), async (req, res) => {
+  const residentId = Number(req.params.id)
+  const parsed = z
+    .object({ locked: z.boolean(), reason: z.string().trim().max(250).optional() })
+    .safeParse(req.body)
+  if (!parsed.success || !Number.isFinite(residentId)) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid lock request.' })
+    return
+  }
+  const accounts = await queryRows<RowDataPacket[]>('SELECT id, full_name FROM users WHERE resident_id = ? LIMIT 1', [residentId])
+  const account = accounts[0]
+  if (!account) {
+    res.status(404).json({ error: 'NO_ONLINE_ACCOUNT', message: 'This resident has no online account (walk-in record only).' })
+    return
+  }
+  const { locked } = parsed.data
+  const reason = parsed.data.reason || (locked ? 'Locked by MHO' : null)
+  if (locked) {
+    await execSql(
+      `UPDATE users SET is_active = 0, locked_at = UTC_TIMESTAMP(), locked_reason = ?, locked_by = ?,
+              sessions_revoked_at = UTC_TIMESTAMP(), row_version = row_version + 1
+       WHERE id = ?`,
+      [reason, req.user!.id, account.id]
+    )
+    await execSql('UPDATE refresh_tokens SET revoked_at = UTC_TIMESTAMP() WHERE user_id = ? AND revoked_at IS NULL', [account.id])
+  } else {
+    await execSql(
+      `UPDATE users SET is_active = 1, locked_at = NULL, locked_reason = NULL, locked_by = NULL, row_version = row_version + 1
+       WHERE id = ?`,
+      [account.id]
+    )
+  }
+  await writeSecurityAudit({
+    userId: req.user!.id,
+    actorName: req.user!.fullName,
+    actorRole: req.user!.role,
+    eventType: locked ? 'ACCOUNT_LOCKED' : 'ACCOUNT_UNLOCKED',
+    resourceType: 'resident',
+    resourceId: String(residentId),
+    ipAddress: req.ip,
+    details: locked ? `Locked online account of ${account.full_name}: ${reason}` : `Unlocked online account of ${account.full_name}`,
+  })
+  res.json({ ok: true, locked })
 })
 
 residentsRouter.delete('/:id', requireRole('ADMIN'), async (req, res) => {

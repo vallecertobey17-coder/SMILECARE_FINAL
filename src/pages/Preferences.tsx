@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Bell, Save, Database, LogOut, DatabaseBackup, Upload, History, WifiOff } from 'lucide-react'
 import { PushSetting } from '../components/PushSetting'
+import { SoundSetting } from '../components/SoundSetting'
+import { SignOutEverywhere } from '../components/SignOutEverywhere'
 import { useStore } from '../lib/store'
 import { can, normEmail, updateSession, type Session } from '../lib/auth'
 import { Field, PageHead, useToast, Confirm } from '../components/ui'
@@ -108,7 +110,10 @@ export default function Preferences({ session, onSession, onLogout }: { session:
         <section className="card">
           <div className="card-head"><h3><Bell size={18} /> Notifications</h3></div>
           <PushSetting description="Get stock, expiry, E-Pila and MHO alerts on this device, even when SMILECare is closed." />
+          <SoundSetting />
         </section>
+
+        <SignOutEverywhere />
 
         <section className="card">
           <div className="card-head"><h3><Database size={18} /> Data &amp; sync</h3></div>

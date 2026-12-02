@@ -17,6 +17,13 @@ const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/
 let accessTokenMemory: string | null = null
 let refreshInFlight: Promise<boolean> | null = null
 
+/** Server codes meaning "this device must forget the account": admin lock or sign-out-everywhere. */
+export const REMOTE_TERMINATION_CODES = new Set(['ACCOUNT_LOCKED', 'SESSION_REVOKED'])
+let onRemoteTermination: ((code: string, message: string) => void) | null = null
+export function setRemoteTerminationHandler(fn: (code: string, message: string) => void) {
+  onRemoteTermination = fn
+}
+
 export function setMemoryAccessToken(token: string | null) {
   accessTokenMemory = token
 }
@@ -30,7 +37,15 @@ async function tryRefreshSession(): Promise<boolean> {
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
       })
-      if (!resp.ok) return false
+      if (!resp.ok) {
+        try {
+          const e = (await resp.json()) as { error?: string; message?: string }
+          if (e.error && REMOTE_TERMINATION_CODES.has(e.error)) onRemoteTermination?.(e.error, e.message || '')
+        } catch {
+          // ignore non-JSON
+        }
+        return false
+      }
       const json = (await resp.json()) as { accessToken?: string }
       if (json.accessToken) accessTokenMemory = json.accessToken
       return true
@@ -96,6 +111,9 @@ export async function apiRequest<T>(
         errJson = await resp.json()
       } catch {
         // Non-JSON error body
+      }
+      if (errJson.error && REMOTE_TERMINATION_CODES.has(errJson.error) && !path.startsWith('/auth/login')) {
+        onRemoteTermination?.(errJson.error, errJson.message || '')
       }
       throw new ApiError(
         errJson.message || `Request failed (${resp.status})`,

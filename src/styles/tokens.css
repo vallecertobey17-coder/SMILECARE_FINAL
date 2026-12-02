@@ -1629,3 +1629,25 @@ textarea {
 .page-actions > .btn-row { gap: 12px; }
 a.btn, a.btn:hover, a.btn:focus { text-decoration: none !important; }
 @media (max-width: 640px) { .page-actions { justify-content: flex-start; gap: 10px; } }
+
+/* ---------- Account lock (lost phone) ---------- */
+.status-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.lock-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px;
+  background: #137FB9; color: #FFFFFF;
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.lock-effects { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--ink-2); font-size: 14px; }
+.danger-zone { border: 1px solid var(--blue-200) !important; }
+
+/* ---------- Phone bottom bar: closer to the bottom edge, no double home-indicator space ---------- */
+@media (max-width: 900px) {
+  .bottom-nav.bn-fixed {
+    bottom: max(8px, calc(env(safe-area-inset-bottom) - 14px)) !important;
+    padding: 6px !important;
+  }
+  .bn-fixed .bn-item { height: 56px; }
+  .ask-fab { bottom: calc(max(8px, calc(env(safe-area-inset-bottom) - 14px)) + 80px) !important; }
+  .content { padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
+}

@@ -173,3 +173,34 @@ export async function clearSensitiveOfflineCache(): Promise<void> {
     navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_SENSITIVE_API_CACHE' })
   }
 }
+
+/**
+ * Lost-device wipe: removes every record SMILECare saved on this device, including
+ * changes still waiting to sync (the account was locked or signed out everywhere).
+ */
+export async function wipeAllLocalData(): Promise<void> {
+  try {
+    await offlineDb.cached_entities.clear()
+    await offlineDb.outbox_queue.clear()
+  } catch {
+    // Ignore IndexedDB errors (e.g. private mode)
+  }
+  try {
+    const keep = new Set(['smilecare:device_id', 'smilecare:sidebar_collapsed'])
+    for (const store of [localStorage, sessionStorage]) {
+      for (let i = store.length - 1; i >= 0; i--) {
+        const k = store.key(i)
+        if (k && k.startsWith('smilecare:') && !keep.has(k)) store.removeItem(k)
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  try {
+    // Cached API responses kept by the service worker
+    const names = await caches.keys()
+    await Promise.all(names.filter((n) => /api/i.test(n)).map((n) => caches.delete(n)))
+  } catch {
+    // Cache API unavailable
+  }
+}

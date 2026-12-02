@@ -2,6 +2,8 @@ import { Bell, LifeBuoy, LogOut, RefreshCw, Smartphone, UserRound } from 'lucide
 import { useStore } from '../../lib/store'
 import { PageHead } from '../../components/ui'
 import { PushSetting } from '../../components/PushSetting'
+import { SoundSetting } from '../../components/SoundSetting'
+import { SignOutEverywhere } from '../../components/SignOutEverywhere'
 import { useResident } from './context'
 
 export default function RSettings() {
@@ -27,6 +29,7 @@ export default function RSettings() {
         <section className="card">
           <div className="card-head"><h3><Bell size={18} /> Notifications</h3></div>
           <PushSetting description="Get an alert on this phone when your E-Pila number is near or a Rolling Botika visit changes." />
+          <SoundSetting />
         </section>
 
         <section className="card">
@@ -54,6 +57,8 @@ export default function RSettings() {
             <button className="btn btn-outline" onClick={onLogout}><LogOut size={16} /> Sign out</button>
           </div>
         </section>
+
+        <SignOutEverywhere />
       </div>
     </>
   )

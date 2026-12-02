@@ -25,6 +25,12 @@ export interface Resident {
   verifiedBy?: string
   remarks?: string
   rowVersion?: number
+  /** Has an online (app) account */
+  hasAccount?: boolean
+  /** Online account locked by the MHO (e.g. lost phone) */
+  accountLocked?: boolean
+  accountLockedReason?: string
+  accountLockedAt?: string
 }
 
 export type BatchStatus = 'ACTIVE' | 'NEAR_EXPIRY' | 'EXPIRED' | 'DEPLETED'

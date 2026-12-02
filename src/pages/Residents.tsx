@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { Users, Clock, UserX, ScanLine, UserPlus, FileImage } from 'lucide-react'
+import { Users, Clock, UserX, ScanLine, UserPlus, FileImage, Lock } from 'lucide-react'
 import { useStore } from '../lib/store'
 import type { Resident, ResidentStatus } from '../lib/types'
 import { canAct, type Session } from '../lib/auth'
@@ -10,14 +10,33 @@ import { Badge, RowMenu, Confirm, Empty, Field, Modal, PageHead, Pager, StatCard
 import { initials, BARANGAYS, fmtDate, fmtNum, isoDate } from '../lib/utils'
 import { residentHistory } from '../lib/domain'
 import { verifySignedOrPlainQrPayload } from '../lib/qrVerifyClient'
+import { apiRequest } from '../lib/api'
 
 const STATUSES: ResidentStatus[] = ['APPROVED', 'PENDING', 'REJECTED']
 type Draft = Omit<Resident, 'id'>
 const blank = (): Draft => ({ name: '', healthId: '', barangay: BARANGAYS[0], status: 'APPROVED', registered: isoDate(), contact: '', birthdate: '', address: '', walkIn: true })
 
 export default function Residents({ session }: { session: Session }) {
-  const { data, add, update, remove, readOnly } = useStore()
+  const { data, add, update, remove, readOnly, refreshAll } = useStore()
   const toast = useToast()
+  const [locking, setLocking] = useState<Resident | null>(null)
+  const [lockReason, setLockReason] = useState('Lost or stolen phone')
+  const [lockNote, setLockNote] = useState('')
+  const [lockBusy, setLockBusy] = useState(false)
+
+  async function setAccountLock(r: Resident, locked: boolean, reason?: string) {
+    setLockBusy(true)
+    try {
+      await apiRequest(`/residents/${r.numericId ?? r.id}/account-lock`, { method: 'PATCH', body: { locked, reason } })
+      toast(locked ? `${r.name}'s account is locked and signed out on all devices` : `${r.name}'s account is unlocked`)
+      setLocking(null)
+      await refreshAll()
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not change the account lock', 'err')
+    } finally {
+      setLockBusy(false)
+    }
+  }
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
   const [showFilters, setShowFilters] = useState(false)
@@ -195,7 +214,16 @@ export default function Residents({ session }: { session: Session }) {
                   </td>
                   <td className="mono">{r.healthId}</td>
                   <td>{r.barangay}</td>
-                  <td><Badge status={r.status} /></td>
+                  <td>
+                    <div className="status-stack">
+                      <Badge status={r.status} />
+                      {r.accountLocked && (
+                        <span className="lock-pill" title={r.accountLockedReason ? `Locked: ${r.accountLockedReason}` : 'Account locked'}>
+                          <Lock size={11} /> Locked
+                        </span>
+                      )}
+                    </div>
+                  </td>
                   <td>{fmtDate(r.registered)}</td>
                   <td className="right" onClick={(e) => e.stopPropagation()}>
                     <RowMenu label={`Actions for ${r.name}`} items={[
@@ -203,6 +231,8 @@ export default function Residents({ session }: { session: Session }) {
                       { label: 'Verify (approve)', onClick: () => setResidentStatus(r, 'APPROVED'), hidden: !canVerify || r.status === 'APPROVED' },
                       { label: 'Reject', onClick: () => { setRemarks(''); setRejecting(r) }, hidden: !canVerify || r.status === 'REJECTED' },
                       { label: 'Edit', onClick: () => { setErr(''); setEditing({ id: r.id, draft: { ...blank(), ...r } }) }, hidden: readOnly },
+                      { label: 'Lock account (lost phone)', onClick: () => { setLockReason('Lost or stolen phone'); setLockNote(''); setLocking(r) }, hidden: !isAdmin || !r.hasAccount || r.accountLocked, danger: true },
+                      { label: 'Unlock account', onClick: () => setAccountLock(r, false), hidden: !isAdmin || !r.accountLocked },
                       { label: 'Delete', onClick: () => setDeleting(r), danger: true, hidden: readOnly || !isAdmin },
                     ]} />
                   </td>
@@ -314,6 +344,45 @@ export default function Residents({ session }: { session: Session }) {
         <Field label="Reason shown to the resident">
           <input value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="e.g. ID photo is unreadable, please upload a clearer copy" />
         </Field>
+      </Modal>
+
+      <Modal
+        open={!!locking}
+        title="Lock online account?"
+        subtitle={locking ? `${locking.name} • ${locking.healthId}` : undefined}
+        onClose={() => setLocking(null)}
+        footer={
+          <>
+            <button className="btn btn-ghost" onClick={() => setLocking(null)}>Cancel</button>
+            <button
+              className="btn btn-primary"
+              disabled={lockBusy}
+              onClick={() => locking && setAccountLock(locking, true, lockNote.trim() ? `${lockReason} — ${lockNote.trim()}` : lockReason)}
+            >
+              <Lock size={16} /> {lockBusy ? 'Locking…' : 'Lock account'}
+            </button>
+          </>
+        }
+      >
+        <div className="stack">
+          <ul className="lock-effects">
+            <li>Signs this resident out on <b>every device</b> right away and blocks new sign-ins.</li>
+            <li>The next time the lost phone connects, SMILECare <b>erases the data saved on it</b>.</li>
+            <li>Health records, appointments and the QR Health ID stay intact. Unlock any time.</li>
+          </ul>
+          <Field label="Reason">
+            <select value={lockReason} onChange={(e) => setLockReason(e.target.value)}>
+              <option>Lost or stolen phone</option>
+              <option>Suspected unauthorized access</option>
+              <option>Requested by resident</option>
+              <option>Other</option>
+            </select>
+          </Field>
+          <Field label="Note (optional)">
+            <input value={lockNote} onChange={(e) => setLockNote(e.target.value)} placeholder="e.g. Reported in person at MHO, ID checked" maxLength={150} />
+          </Field>
+          <p className="muted small">Recorded in the audit trail with your name.</p>
+        </div>
       </Modal>
 
       <Confirm open={!!deleting} title="Delete resident?" text={`${deleting?.name} will be permanently removed from SMILECare.`} onClose={() => setDeleting(null)}

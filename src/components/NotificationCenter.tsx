@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { playNotifySound } from '../lib/sound'
 import { Bell, CheckCheck, Settings } from 'lucide-react'
 import { apiRequest } from '../lib/api'
 import type { NotificationRecord } from '../lib/types'
@@ -22,6 +23,7 @@ export function NotificationCenter({ onNavigate, settingsRoute }: { onNavigate: 
   const [items, setItems] = useState<NotificationRecord[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [filterCat, setFilterCat] = useState('')
+  const prevUnread = useRef<number | null>(null)
 
   const loadNotifications = useCallback(async () => {
     try {
@@ -30,7 +32,10 @@ export function NotificationCenter({ onNavigate, settingsRoute }: { onNavigate: 
         cacheKey: `notif:list:${filterCat}`,
       })
       setItems(res.items || [])
-      setUnreadCount(res.unreadCount || 0)
+      const next = res.unreadCount || 0
+      if (prevUnread.current !== null && next > prevUnread.current) playNotifySound()
+      prevUnread.current = next
+      setUnreadCount(next)
     } catch {
       // Offline fallback keeps current list
     }

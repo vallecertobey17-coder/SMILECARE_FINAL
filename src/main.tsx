@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import './theme.css'
 import './styles/tokens.css'
+import { listenForPushSound } from './lib/sound'
+
+listenForPushSound()
 import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { BRAND_MARK_DATA_URI } from './components/BrandMark'
