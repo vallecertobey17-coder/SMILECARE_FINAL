@@ -263,8 +263,16 @@ export default function Analytics({ session }: { session: Session }) {
                       <td>{b.priority_residents} Senior/PWD/Pregnant</td>
                       <td>{b.consultations_count}</td>
                       <td>
-                        <span className="status-pill warn">BP: {b.elevated_bp_count}</span>{' '}
-                        <span className="status-pill crit">Sugar: {b.elevated_sugar_count}</span>
+                        <div className="vitals vitals-compact">
+                          <span className={`vital ${Number(b.elevated_bp_count) > 0 ? 'high' : ''}`}>
+                            <small>BP</small>
+                            <b>{b.elevated_bp_count}</b>
+                          </span>
+                          <span className={`vital ${Number(b.elevated_sugar_count) > 0 ? 'high' : ''}`}>
+                            <small>Sugar</small>
+                            <b>{b.elevated_sugar_count}</b>
+                          </span>
+                        </div>
                       </td>
                       <td>{b.vaccinations_count}</td>
                     </tr>
