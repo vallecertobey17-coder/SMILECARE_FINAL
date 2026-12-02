@@ -1706,3 +1706,33 @@ a.btn, a.btn:hover, a.btn:focus { text-decoration: none !important; }
   .ask-pop .chat-head .open-full { width: 40px; height: 40px; justify-content: center; border-radius: 12px; }
   .ask-pop .chat-head .open-full-text { display: none; }
 }
+
+/* ---------- Ask SMILE full page on phones: conversation gets the space ---------- */
+@media (max-width: 640px) {
+  .ask-chat:not(.ask-pop) { display: flex; flex-direction: column; min-height: 300px; overflow: hidden; }
+  .ask-chat:not(.ask-pop) .chat-head { flex-shrink: 0; padding: 12px 14px; }
+  .ask-chat:not(.ask-pop) .chat-body { flex: 1 1 auto; min-height: 0 !important; max-height: none !important; }
+  .ask-chat .suggest { flex-shrink: 0; padding: 8px 12px 4px; }
+  .ask-chat .suggest-row { flex-wrap: nowrap !important; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 4px; }
+  .ask-chat .suggest-row::-webkit-scrollbar { display: none; }
+  .ask-chat .suggest-chip { flex-shrink: 0; white-space: nowrap; }
+  .ask-chat .chat-input, .ask-chat .chat-note { flex-shrink: 0; }
+}
+
+/* Ask SMILE full page on phones: drop repeated title/disclaimer so the conversation gets the room */
+@media (max-width: 640px) {
+  .ask-page .page-head { gap: 8px !important; margin-bottom: 10px; }
+  .ask-page .page-head p { display: none; }
+  .ask-page .page-head .rtitle { font-size: 24px; margin: 0; }
+  .ask-page .page-head .status-pill { padding: 5px 10px; font-size: 11.5px; }
+  .ask-page .ask-chat { margin-top: 0 !important; }
+  .ask-page .ask-chat .chat-head { display: none; }
+  .ask-page .ask-chat .suggest-label { display: none; }
+  .ask-page .ask-chat .suggest { padding-top: 8px; border-top: 1px solid var(--line); }
+  .ask-page .ask-chat .chat-note { display: none; }
+  .ask-page .ask-chat .chat-input { padding-bottom: 10px; }
+}
+@media (max-width: 640px) {
+  .ask-chat .bubble { max-width: 90% !important; }
+  .ask-page > .page-head + .ask-chat { margin-top: -6px !important; }
+}

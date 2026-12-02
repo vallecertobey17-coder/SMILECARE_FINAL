@@ -36,10 +36,36 @@ export default function AskSmile({
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const endRef = useRef<HTMLDivElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const chatRef = useRef<HTMLElement>(null)
+  const [fitHeight, setFitHeight] = useState<number | null>(null)
 
+  // Scroll only the conversation (scrollIntoView also moved the whole page on phones)
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+    const body = bodyRef.current
+    if (body) body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' })
   }, [msgs])
+
+  // Full page on phones: fill exactly the space between the page title and the bottom bar
+  useEffect(() => {
+    if (compact) return
+    const fit = () => {
+      const el = chatRef.current
+      if (!el || !window.matchMedia('(max-width: 640px)').matches) return setFitHeight(null)
+      // Both measured in the same (page-top) coordinates; the bottom bar is fixed to the screen
+      const top = el.getBoundingClientRect().top + window.scrollY
+      const nav = document.querySelector('.bn-fixed')
+      const navTop = nav ? nav.getBoundingClientRect().top : window.innerHeight
+      setFitHeight(Math.max(300, Math.round(navTop - top - 12)))
+    }
+    fit()
+    const t = setTimeout(fit, 300)
+    window.addEventListener('resize', fit)
+    return () => {
+      clearTimeout(t)
+      window.removeEventListener('resize', fit)
+    }
+  }, [compact])
 
   function offlineFallbackAnswer(q: string): string {
     const today = isoDate()
@@ -88,6 +114,8 @@ export default function AskSmile({
 
   const chat = (
     <section
+      ref={chatRef}
+      style={fitHeight ? { height: fitHeight } : undefined}
       className={`chat card ask-chat ${compact ? 'ask-pop' : ''}`}
       role={compact ? 'dialog' : undefined}
       aria-label={compact ? 'Smile Health Assistant' : undefined}
@@ -114,7 +142,7 @@ export default function AskSmile({
         )}
       </div>
 
-      <div className="chat-body" aria-live="polite">
+      <div className="chat-body" aria-live="polite" ref={bodyRef}>
         {msgs.map((m, i) => (
           <div key={i} className={`bubble ${m.role}`} style={m.role === 'user' ? { whiteSpace: 'pre-wrap' } : undefined}>
             {!m.content ? (
