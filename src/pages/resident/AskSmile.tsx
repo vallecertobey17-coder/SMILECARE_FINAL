@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { AlertTriangle, Send, X } from 'lucide-react'
+import { AlertTriangle, Maximize2, Send, X } from 'lucide-react'
 import { apiRequest } from '../../lib/api'
 import { useStore } from '../../lib/store'
 import { useResident } from './context'
@@ -95,15 +95,16 @@ export default function AskSmile({
       <div className="chat-head">
         <span className="avatar">SC</span>
         <span className="grow">
-          <b>Smile Health Assistant</b>
+          <b>{compact ? 'Ask SMILE' : 'Smile Health Assistant'}</b>
           <small className="muted online">
             <i className="online-dot" />
-            {online ? 'Connected to Taytay MHO Gateway' : 'Offline Cached Guidance'}
+            {online ? 'Online • Taytay MHO' : 'Offline • saved answers'}
           </small>
         </span>
         {compact && onOpenPage && (
-          <button type="button" className="link small" onClick={onOpenPage}>
-            Open full page
+          <button type="button" className="link small open-full" onClick={onOpenPage} aria-label="Open full page" title="Open full page">
+            <Maximize2 size={16} />
+            <span className="open-full-text">Open full page</span>
           </button>
         )}
         {compact && onClose && (

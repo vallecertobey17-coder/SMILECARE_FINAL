@@ -1651,3 +1651,58 @@ a.btn, a.btn:hover, a.btn:focus { text-decoration: none !important; }
   .ask-fab { bottom: calc(max(8px, calc(env(safe-area-inset-bottom) - 14px)) + 80px) !important; }
   .content { padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
 }
+
+/* ---------- Ask SMILE pop-up on phones: a full chat sheet that fits the screen ---------- */
+@media (max-width: 640px) {
+  .ask-scrim { background: rgba(10, 60, 95, 0.28); z-index: 58 !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+  .ask-pop-wrap {
+    position: fixed !important;
+    left: 8px !important;
+    right: 8px !important;
+    top: calc(env(safe-area-inset-top) + 10px) !important;
+    bottom: calc(max(8px, calc(env(safe-area-inset-bottom) - 14px)) + 78px) !important;
+    width: auto !important;
+    z-index: 60 !important;
+    display: flex;
+  }
+  .ask-pop-wrap > .ask-pop {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0;
+    overflow: hidden;
+    border-radius: 22px;
+  }
+  .ask-pop .chat-head { flex-shrink: 0; }
+  .ask-pop .chat-body { flex: 1 1 auto; min-height: 0 !important; max-height: none !important; padding: 12px 14px; }
+  .ask-pop .bubble { max-width: 88%; font-size: 14.5px; }
+  .ask-pop .suggest { flex-shrink: 0; padding: 8px 12px 4px; }
+  .ask-pop .suggest-row {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+  .ask-pop .suggest-row::-webkit-scrollbar { display: none; }
+  .ask-pop .suggest-chip { flex-shrink: 0; white-space: nowrap; }
+  .ask-pop .chat-input { flex-shrink: 0; padding: 8px 12px 4px; }
+  .ask-pop .chat-note { flex-shrink: 0; padding: 0 12px 10px; font-size: 10.5px; }
+  .ask-fab.on { display: none !important; }
+}
+
+/* Ask SMILE header: one tidy line at any width */
+.ask-chat .chat-head > .grow { min-width: 0; flex: 1 1 auto; }
+.ask-chat .chat-head > .grow b,
+.ask-chat .chat-head > .grow small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ask-chat .chat-head .open-full { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; white-space: nowrap; }
+.ask-chat .chat-head .icon-btn { flex-shrink: 0; }
+@media (max-width: 640px) {
+  .ask-pop .chat-head { padding: 10px 10px 10px 14px; gap: 10px; }
+  .ask-pop .chat-head .avatar { width: 38px; height: 38px; font-size: 13px; flex-shrink: 0; }
+  .ask-pop .chat-head .open-full { width: 40px; height: 40px; justify-content: center; border-radius: 12px; }
+  .ask-pop .chat-head .open-full-text { display: none; }
+}

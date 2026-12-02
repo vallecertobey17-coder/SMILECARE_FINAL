@@ -8,7 +8,7 @@ export function AskBubble({ route, go }: { route: string; go: (r: string) => voi
   if (route === 'ask-smile') return null
   return (
     <>
-      {open && <div className="click-away" onClick={() => setOpen(false)} />}
+      {open && <div className="click-away ask-scrim" onClick={() => setOpen(false)} />}
       {open && (
         <div className="ask-pop-wrap">
           <AskSmile compact onClose={() => setOpen(false)} onOpenPage={() => { setOpen(false); go('ask-smile') }} />
