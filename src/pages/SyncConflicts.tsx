@@ -10,7 +10,7 @@ export default function SyncConflicts() {
   const { refreshAll } = useStore()
   const toast = useToast()
   const [items, setItems] = useState<SyncConflictRecord[]>([])
-  const [filterStatus, setFilterStatus] = useState('')
+  const [filterStatus, setFilterStatus] = useState<'ALL' | 'OPEN' | 'RESOLVED'>('ALL')
   const [loading, setLoading] = useState(true)
   const [merging, setMerging] = useState<SyncConflictRecord | null>(null)
   const [mergedJson, setMergedJson] = useState('')
@@ -20,15 +20,15 @@ export default function SyncConflicts() {
   const loadConflicts = useCallback(async () => {
     setLoading(true)
     try {
-      const qs = filterStatus ? `?status=${encodeURIComponent(filterStatus)}` : ''
-      const res = await apiRequest<{ items: SyncConflictRecord[] }>(`/sync/conflicts${qs}`)
+      // Always load everything so the Open / Resolved / Total counts stay correct; filter on screen
+      const res = await apiRequest<{ items: SyncConflictRecord[] }>('/sync/conflicts')
       setItems(res.items || [])
     } catch (e: unknown) {
       toast(e instanceof Error ? e.message : 'Unable to load sync conflicts', 'err')
     } finally {
       setLoading(false)
     }
-  }, [filterStatus, toast])
+  }, [toast])
 
   useEffect(() => {
     loadConflicts()
@@ -51,6 +51,8 @@ export default function SyncConflicts() {
 
   const openCount = items.filter((c) => c.status === 'OPEN').length
   const resolvedCount = items.length - openCount
+  const shown =
+    filterStatus === 'OPEN' ? items.filter((c) => c.status === 'OPEN') : filterStatus === 'RESOLVED' ? items.filter((c) => c.status !== 'OPEN') : items
 
   return (
     <div className="page">
@@ -71,7 +73,7 @@ export default function SyncConflicts() {
           label="Open"
           value={openCount}
           note="Needs review"
-          onClick={() => setFilterStatus('OPEN')}
+          onClick={() => setFilterStatus(filterStatus === 'OPEN' ? 'ALL' : 'OPEN')}
           active={filterStatus === 'OPEN'}
         />
         <StatCard
@@ -79,16 +81,16 @@ export default function SyncConflicts() {
           label="Resolved"
           value={resolvedCount}
           note="Completed"
-          onClick={() => setFilterStatus('')}
-          active={filterStatus === ''}
+          onClick={() => setFilterStatus(filterStatus === 'RESOLVED' ? 'ALL' : 'RESOLVED')}
+          active={filterStatus === 'RESOLVED'}
         />
         <StatCard
           icon={<GitCompare size={22} />}
           label="Total"
           value={items.length}
           note="All synced devices"
-          onClick={() => setFilterStatus('')}
-          active={false}
+          onClick={() => setFilterStatus('ALL')}
+          active={filterStatus === 'ALL'}
         />
       </div>
 
@@ -99,7 +101,12 @@ export default function SyncConflicts() {
       )}
 
       <div className="stack">
-        {items.map((c) => (
+        {items.length > 0 && shown.length === 0 && (
+          <section className="card">
+            <Empty text={filterStatus === 'OPEN' ? 'No open conflicts — everything has been reviewed.' : 'No resolved conflicts yet.'} />
+          </section>
+        )}
+        {shown.map((c) => (
           <section key={c.conflict_id} className="card stack">
             <div className="card-head" style={{ flexWrap: 'wrap', gap: 10 }}>
               <div>

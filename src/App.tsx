@@ -33,7 +33,7 @@ import AskSmile from './pages/resident/AskSmile'
 import RHelp from './pages/resident/RHelp'
 import RSettings from './pages/resident/RSettings'
 import Display from './pages/Display'
-import { Splash } from './components/Splash'
+import { Splash, endSplash, startSplash } from './components/Splash'
 import { AskBubble } from './pages/resident/AskBubble'
 
 const STAFF_NAV: (NavItem & { perm: Permission })[] = [
@@ -162,9 +162,14 @@ function Router() {
           initialMode={route === 'register' ? 'register' : 'login'}
           onBack={() => go('home')}
           onLogin={async (s) => {
-            setSession(s)
-            go(s.kind === 'staff' ? 'dashboard' : 'my-home')
-            await refreshAll()
+            startSplash()
+            try {
+              setSession(s)
+              go(s.kind === 'staff' ? 'dashboard' : 'my-home')
+              await refreshAll()
+            } finally {
+              endSplash()
+            }
           }}
         />
       )
