@@ -161,27 +161,25 @@ export default function RSchedule() {
           {q && <button className="btn btn-outline sm" onClick={() => setQ('')}>Show all barangays</button>}
         </div>
         <div className="map-weather">
-          <div>
-            <div className="locate-bar">
-              <button className="btn btn-primary sm" onClick={locate} disabled={locating}><LocateFixed size={16} /> {locating ? 'Locating…' : 'Locate me'}</button>
-              <label className="pretend">
-                <span className="muted small">or pretend I'm in</span>
-                <select className="mini-select" value="" onChange={(e) => e.target.value && setPseudo(e.target.value, `Demo location in Brgy. ${e.target.value}.`)} aria-label="Pretend location">
-                  <option value="">Choose barangay…</option>
-                  {BARANGAYS.map((b) => <option key={b}>{b}</option>)}
-                </select>
-              </label>
-              {me && <button className="btn btn-ghost sm" onClick={() => { setMe(null); setMeNote(''); setFocusUnit(null) }}>Clear</button>}
-            </div>
-            <TaytayMap pins={pins} units={unitPins} me={me} nearestId={nearest?.id} focusUnit={focusUnit} selected={BARANGAYS.find((b) => b.toLowerCase() === q.trim().toLowerCase())} onSelect={(b) => { setFocusUnit(null); setQ(b) }} onUnit={(id) => setFocusUnit(id)} />
-            <div className="map-legend">
-              <span><i className="lg-dot today" /> Visit today</span>
-              <span><i className="lg-dot" /> Upcoming / none</span>
-              <span><i className="lg-dot mine" /> Your barangay</span>
-              <span><i className="lg-truck on" /> Rolling Botika deployed</span>
-              <span><i className="lg-truck" /> Not deployed today</span>
-              <span><i className="lg-me" /> You are here</span>
-            </div>
+          <div className="locate-bar">
+            <button className="btn btn-primary sm" onClick={locate} disabled={locating}><LocateFixed size={16} /> {locating ? 'Locating…' : 'Locate me'}</button>
+            <label className="pretend">
+              <span className="muted small">or pretend I'm in</span>
+              <select className="mini-select" value="" onChange={(e) => e.target.value && setPseudo(e.target.value, `Demo location in Brgy. ${e.target.value}.`)} aria-label="Pretend location">
+                <option value="">Choose barangay…</option>
+                {BARANGAYS.map((b) => <option key={b}>{b}</option>)}
+              </select>
+            </label>
+            {me && <button className="btn btn-ghost sm" onClick={() => { setMe(null); setMeNote(''); setFocusUnit(null) }}>Clear</button>}
+          </div>
+          <TaytayMap pins={pins} units={unitPins} me={me} nearestId={nearest?.id} focusUnit={focusUnit} selected={BARANGAYS.find((b) => b.toLowerCase() === q.trim().toLowerCase())} onSelect={(b) => { setFocusUnit(null); setQ(b) }} onUnit={(id) => setFocusUnit(id)} />
+          <div className="map-legend">
+            <span><i className="lg-dot today" /> Visit today</span>
+            <span><i className="lg-dot" /> Upcoming / none</span>
+            <span><i className="lg-dot mine" /> Your barangay</span>
+            <span><i className="lg-truck on" /> Rolling Botika deployed</span>
+            <span><i className="lg-truck" /> Not deployed today</span>
+            <span><i className="lg-me" /> You are here</span>
           </div>
           <Weather />
         </div>

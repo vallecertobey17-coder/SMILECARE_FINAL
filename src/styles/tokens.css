@@ -1332,3 +1332,29 @@ textarea {
 .vital.high { background: var(--blue-100); box-shadow: inset 3px 0 0 #1988C4; }
 .vital.high em { background: #1988C4; color: #FFFFFF; }
 .vital.borderline { box-shadow: inset 3px 0 0 var(--blue-300); }
+
+/* ---------- Resident schedule: map + weather aligned on one row ---------- */
+.map-weather {
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-areas:
+    'bar bar'
+    'map wx'
+    'legend legend';
+  column-gap: 20px;
+  row-gap: 0;
+  align-items: stretch;
+}
+.map-weather > .locate-bar { grid-area: bar; margin-bottom: 14px; }
+.map-weather > .taytay-map { grid-area: map; height: auto; min-height: 400px; }
+.map-weather > .weather { grid-area: wx; min-height: 400px; margin: 0; }
+.map-weather > .map-legend { grid-area: legend; margin-top: 14px; }
+@media (max-width: 1200px) {
+  .map-weather {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'bar' 'map' 'legend' 'wx';
+  }
+  .map-weather > .weather { min-height: 0; margin-top: 16px; }
+}
+@media (max-width: 640px) {
+  .map-weather > .taytay-map { min-height: 300px; }
+}
