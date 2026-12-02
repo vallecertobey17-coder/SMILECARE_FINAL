@@ -5,9 +5,11 @@ import type { Resident, ResidentStatus } from '../lib/types'
 import { canAct, type Session } from '../lib/auth'
 import { Icon } from '../components/Icon'
 import { QR } from '../components/QR'
+import { QrScannerModal } from '../components/QrScannerModal'
 import { Badge, RowMenu, Confirm, Empty, Field, Modal, PageHead, Pager, StatCard, Toolbar, usePaged, useToast } from '../components/ui'
 import { initials, BARANGAYS, fmtDate, fmtNum, isoDate } from '../lib/utils'
 import { residentHistory } from '../lib/domain'
+import { verifySignedOrPlainQrPayload } from '../lib/qrVerifyClient'
 
 const STATUSES: ResidentStatus[] = ['APPROVED', 'PENDING', 'REJECTED']
 type Draft = Omit<Resident, 'id'>
@@ -28,9 +30,9 @@ export default function Residents({ session }: { session: Session }) {
   const [remarks, setRemarks] = useState('')
   const [deleting, setDeleting] = useState<Resident | null>(null)
   const [scan, setScan] = useState('')
+  const [qrOpen, setQrOpen] = useState(false)
   const [err, setErr] = useState('')
-  const isAdmin = session.role === 'Administrator'
-  // DFD 1.0: resident verification data comes from the Municipal Health Office Staff (Administrator)
+  const isAdmin = session.authoritativeRole === 'ADMIN'
   const canVerify = !readOnly && canAct(session, 'verify-resident')
   const canRegister = !readOnly && canAct(session, 'register-walkin')
 
@@ -57,14 +59,18 @@ export default function Residents({ session }: { session: Session }) {
     return `SC-TAY-${new Date().getFullYear()}-${String((nums.length ? Math.max(...nums) : 18000) + 1).padStart(6, '0')}`
   }
 
-  function findById(e: FormEvent) {
-    e.preventDefault()
-    const v = scan.trim().toUpperCase()
-    const r = data.residents.find((x) => x.healthId.toUpperCase() === v)
-    if (!r) return toast(`No resident with Health ID ${v}`, 'err')
+  function lookupCode(rawCode: string) {
+    const clean = verifySignedOrPlainQrPayload(rawCode).toUpperCase()
+    const r = data.residents.find((x) => x.healthId.toUpperCase() === clean || x.name.toUpperCase() === clean)
+    if (!r) return toast(`No resident found with Health ID ${clean}`, 'err')
     setScan('')
     setTab('profile')
     setViewing(r.id)
+  }
+
+  function findById(e: FormEvent) {
+    e.preventDefault()
+    lookupCode(scan)
   }
 
   async function save() {
@@ -80,8 +86,8 @@ export default function Residents({ session }: { session: Session }) {
       else await add('residents', clean)
       toast(editing.id ? 'Resident updated' : `Walk-in resident registered • ${clean.healthId}`)
       setEditing(null)
-    } catch (e: any) {
-      setErr(e.message)
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : 'Unable to save resident')
     }
   }
 
@@ -93,8 +99,8 @@ export default function Residents({ session }: { session: Session }) {
         ...(s === 'REJECTED' ? { remarks: note || 'Documents could not be verified' } : {}),
       })
       toast(`${r.name} ${s === 'APPROVED' ? 'verified' : s === 'REJECTED' ? 'rejected' : 'set to pending'}`)
-    } catch (e: any) {
-      toast(e.message, 'err')
+    } catch (e: unknown) {
+      toast(e instanceof Error ? e.message : 'Unable to update verification', 'err')
     }
   }
 
@@ -106,20 +112,24 @@ export default function Residents({ session }: { session: Session }) {
 
   return (
     <div className="page">
-      <PageHead title="Residents & verification" subtitle="Review resident profiles, verification requests and health records." />
+      <PageHead title="Residents & Verification" subtitle="Review Taytay resident profiles, QR Health IDs, verification requests, and clinical histories." />
       <div className="stats stats-3">
         <StatCard icon={<Users size={24} />} label="Registered residents" value={fmtNum(data.residents.length)} note={`+${data.residents.filter((r) => r.registered?.startsWith(month)).length} this month`} onClick={() => setStatus('')} active={status === ''} />
         <StatCard icon={<Clock size={24} />} label="Pending review" value={pending.length} note={oldest ? `Oldest: ${oldestDays} day${oldestDays === 1 ? '' : 's'}` : 'None waiting'} onClick={() => setStatus('PENDING')} active={status === 'PENDING'} />
         <StatCard icon={<UserX size={24} />} label="Rejected" value={data.residents.filter((r) => r.status === 'REJECTED').length} note="Needs new documents" onClick={() => setStatus('REJECTED')} active={status === 'REJECTED'} />
       </div>
 
-      <form className="scan-bar" onSubmit={findById}>
+      <form className="scan-bar" onSubmit={findById} style={{ flexWrap: 'wrap' }}>
         <ScanLine size={22} />
-        <input value={scan} onChange={(e) => setScan(e.target.value)} placeholder="Scan a QR Health ID or type the Health ID (e.g. SC-TAY-2024-018429)" aria-label="Health ID" />
+        <input value={scan} onChange={(e) => setScan(e.target.value)} placeholder="Scan QR Health ID or type SC-TAY-2026-018429" aria-label="Health ID" />
+        <button type="button" className="btn btn-outline sm" onClick={() => setQrOpen(true)}>
+          Camera QR Scan
+        </button>
         <button className="btn btn-primary sm" disabled={!scan.trim()}>
           Find resident
         </button>
       </form>
+      <QrScannerModal open={qrOpen} onClose={() => setQrOpen(false)} onDetected={lookupCode} />
 
       <Toolbar
         search={q}

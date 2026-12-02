@@ -1,30 +1,60 @@
 import { useState } from 'react'
-import { ChevronRight, CalendarCheck, ShieldCheck, Check, Truck, History, MessageSquareText, Pill, X, HelpCircle } from 'lucide-react'
-import { MUNICIPALITY, PROJECT } from '../config'
-import { BrandLogo, BrandMark } from '../components/BrandMark'
+import {
+  CalendarCheck,
+  Check,
+  ChevronRight,
+  HelpCircle,
+  History,
+  MessageSquareText,
+  ShieldCheck,
+  Truck,
+  X,
+} from 'lucide-react'
+import { MUNICIPALITY, NON_DIAGNOSTIC_DISCLAIMER, PROGRAM_SLOGAN, PROJECT, SERVED_POPULATION } from '../config'
+import { BrandLogo } from '../components/BrandMark'
 
 function Brand({ small }: { small?: boolean }) {
   return (
     <div className={`lp-brand ${small ? 'sm' : ''}`}>
-      <BrandLogo size={small ? 56 : 64} tagline="Taytay Health, Closer to You" />
+      <BrandLogo size={small ? 52 : 60} tagline="Taytay Health, Closer to You" />
     </div>
   )
 }
 
 const FEATURES = [
-  { icon: CalendarCheck, title: 'Easy appointments', text: 'Book a health service and join the e-pila before leaving home.' },
-  { icon: Truck, title: 'Rolling Botika', text: 'Know when free medicines and services are coming to your barangay.' },
-  { icon: History, title: 'Your health, in one place', text: 'Keep consultations, vaccinations, and medicine records safe and accessible.' },
-  { icon: MessageSquareText, title: 'Ask SMILE', text: 'Get simple answers and guidance anytime in Filipino or English.' },
+  {
+    icon: Truck,
+    title: 'Rolling Botika Outreach',
+    text: 'Track live barangay deployments, operating hours, and real-time FEFO medicine availability across Taytay.',
+    image: '/images/rolling-botika-outreach.webp',
+  },
+  {
+    icon: CalendarCheck,
+    title: 'Pre-Booking & Live E-Pila',
+    text: 'Reserve primary-care consultation slots and monitor your digital queue number with priority lanes for Seniors, PWDs, and Pregnant residents.',
+    image: '/images/community-consultation.webp',
+  },
+  {
+    icon: History,
+    title: 'Primary Care & Immunization Records',
+    text: 'Access consultations, vital signs, blood sugar screenings, vaccinations, and dispensed medicine history in one secure record.',
+    image: '/images/vaccination-drive.webp',
+  },
+  {
+    icon: MessageSquareText,
+    title: 'Smile Health Assistant',
+    text: 'Ask questions anytime in Filipino or English about Rolling Botika schedules, preparation, and general non-diagnostic wellness.',
+    image: '/images/pharmacy-fefo-dispensing.webp',
+  },
 ]
 
 const STEPS = [
-  { title: 'Create and verify your account', text: 'Use your Taytay address and one valid ID.' },
-  { title: 'Choose a service', text: 'Check availability and reserve your preferred time.' },
-  { title: 'Receive care', text: 'Bring your QR Health ID and follow your live queue.' },
+  { title: 'Register & verify your Taytay residency', text: 'Submit your Taytay barangay address and one government ID or barangay certificate.' },
+  { title: 'Check live barangay schedules & stock', text: 'See active Rolling Botika stops, weather advisories, and available essential medicines.' },
+  { title: 'Present your QR Health ID Pass', text: 'Join E-Pila digitally and scan your high-contrast QR pass at the Rolling Botika counter.' },
 ]
 
-export default function Home({ onLogin }: { onLogin: (kind: 'resident' | 'staff') => void }) {
+export default function Home({ onLogin }: { onLogin: (mode: 'login' | 'register') => void }) {
   const [help, setHelp] = useState(false)
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
@@ -33,89 +63,112 @@ export default function Home({ onLogin }: { onLogin: (kind: 'resident' | 'staff'
       <header className="lp-nav">
         <Brand />
         <nav>
-          <button onClick={() => scrollTo('lp-services')}>Services</button>
-          <button onClick={() => scrollTo('lp-how')}>How it works</button>
-          <button onClick={() => onLogin('resident')}>Sign in</button>
-          <button className="lp-btn" onClick={() => onLogin('resident')}>Create account</button>
+          <button type="button" onClick={() => scrollTo('lp-services')}>
+            Services
+          </button>
+          <button type="button" onClick={() => scrollTo('lp-how')}>
+            How it works
+          </button>
+          <button type="button" className="lp-signin-btn" onClick={() => onLogin('login')}>
+            Sign in
+          </button>
+          <button type="button" className="lp-btn" onClick={() => onLogin('register')}>
+            Register as Resident
+          </button>
         </nav>
       </header>
 
       <section className="lp-hero">
         <div className="lp-hero-copy">
-          <span className="lp-pill">Municipality of {MUNICIPALITY}, Rizal</span>
-          <h1>
+          <span className="lp-pill">
+            {PROJECT.operator} • &ldquo;{PROGRAM_SLOGAN}&rdquo;
+          </span>
+          <h1 style={{ fontSize: 'clamp(36px, 5vw, 62px)', lineHeight: 1.08 }}>
             Kalusugan na <span>abot-kamay.</span>
           </h1>
-          <p>Access healthcare, medicines, and the Rolling Botika—simple, secure, and closer to every Taytayeño.</p>
+          <p>
+            Official mobile healthcare, immunization, and FEFO-verified pharmacy platform for the Rolling Botika services of{' '}
+            {MUNICIPALITY}, Rizal — serving ~{SERVED_POPULATION} residents.
+          </p>
           <div className="lp-cta">
-            <button className="lp-btn lg" onClick={() => onLogin('resident')}>
-              <ChevronRight size={22} /> Get started
+            <button type="button" className="lp-btn lg" onClick={() => onLogin('login')}>
+              <ChevronRight size={22} /> Sign In to SMILECare
             </button>
-            <button className="lp-btn-outline lg" onClick={() => onLogin('resident')}>
-              <CalendarCheck size={22} /> View Rolling Botika schedule
+            <button type="button" className="lp-btn-outline lg" onClick={() => onLogin('register')}>
+              <CalendarCheck size={22} /> Register as Resident
             </button>
           </div>
           <div className="lp-trust">
-            <span><ShieldCheck size={20} /> Secure health records</span>
-            <span><Check size={20} /> Free for Taytay residents</span>
+            <span>
+              <ShieldCheck size={20} /> RA 10173 &amp; RA 11223 Compliant
+            </span>
+            <span>
+              <Check size={20} /> Free for Verified Taytayeños
+            </span>
           </div>
         </div>
 
-        <div className="lp-visual" aria-hidden="true">
-          <div className="lp-blob" />
-          <div className="lp-ring" />
-          <div className="lp-phone">
-            <div className="lp-phone-top">
-              <BrandMark size={40} />
-              <span>9:41</span>
-            </div>
-            <p className="lp-greet">Magandang umaga,</p>
-            <p className="lp-name">Maria!</p>
-            <div className="lp-queue">
-              <small>Your queue number</small>
-              <b>A-027</b>
-              <div className="lp-queue-foot">
-                <span>Rolling Botika • Brgy. San Juan</span>
-                <em>ON THE WAY</em>
-              </div>
-            </div>
-            <div className="lp-apps">
-              <span><i><CalendarCheck size={22} /></i>Book</span>
-              <span><i><History size={22} /></i>Records</span>
-              <span><i><Pill size={22} /></i>Medicines</span>
-            </div>
-          </div>
-          <div className="lp-float lp-float-a">
-            <i><Truck size={22} /></i>
-            <span><b>Rolling Botika</b><small>Arriving in San Juan</small></span>
-          </div>
-          <div className="lp-float lp-float-b">
-            <i className="lp-dr">DR</i>
-            <span><b>Dr. Reyes</b><small>Consultation confirmed</small></span>
-            <em><Check size={18} /></em>
-          </div>
+        <div className="lp-visual">
+          <img
+            src="/images/rolling-botika-outreach.webp"
+            alt="Taytay Rolling Botika mobile pharmacy serving barangay residents"
+            width={1280}
+            height={714}
+            style={{
+              width: '100%',
+              maxWidth: 560,
+              height: 'auto',
+              borderRadius: 24,
+              boxShadow: '0 22px 48px rgba(15, 76, 129, 0.22)',
+              border: '4px solid #FFFFFF',
+            }}
+          />
         </div>
       </section>
 
       <section className="lp-stats">
-        <div><b>76,000+</b><span>Residents connected</span></div>
-        <div><b>5</b><span>Barangays served</span></div>
-        <div><b>24/7</b><span>Health record access</span></div>
-        <div><b>Free</b><span>For verified residents</span></div>
+        <div>
+          <b>{SERVED_POPULATION}</b>
+          <span>Taytayeños in MHO catchment</span>
+        </div>
+        <div>
+          <b>5</b>
+          <span>Barangays served by Rolling Botika</span>
+        </div>
+        <div>
+          <b>FEFO</b>
+          <span>WHO/FDA batch-verified dispensing</span>
+        </div>
+        <div>
+          <b>Offline-First</b>
+          <span>Installable PWA for field vans</span>
+        </div>
       </section>
 
       <section className="lp-section" id="lp-services">
-        <span className="lp-pill">One connected system</span>
-        <h2>Care that moves with you</h2>
-        <p className="lp-sub">Everything you need to manage your health and access municipal services.</p>
+        <span className="lp-pill">Integrated Municipal Healthcare</span>
+        <h2 style={{ fontSize: 'clamp(28px, 3.6vw, 44px)' }}>Primary Care &amp; Pharmacy That Moves With You</h2>
+        <p className="lp-sub">
+          Connecting Taytay residents and Municipal Health Office personnel in one secure, offline-capable platform.
+        </p>
         <div className="lp-cards">
-          {FEATURES.map(({ icon: I, title, text }) => (
-            <div key={title} className="lp-card">
-              <i><I size={24} /></i>
+          {FEATURES.map(({ icon: I, title, text, image }) => (
+            <div key={title} className="lp-card" style={{ overflow: 'hidden' }}>
+              <img
+                src={image}
+                alt={title}
+                width={640}
+                height={357}
+                loading="lazy"
+                style={{ width: '100%', height: 150, objectFit: 'cover', borderRadius: 12, marginBottom: 12 }}
+              />
+              <i>
+                <I size={22} />
+              </i>
               <h3>{title}</h3>
               <p>{text}</p>
-              <button onClick={() => onLogin('resident')}>
-                Learn more <ChevronRight size={18} />
+              <button type="button" onClick={() => onLogin('login')}>
+                Sign in to access <ChevronRight size={18} />
               </button>
             </div>
           ))}
@@ -124,8 +177,8 @@ export default function Home({ onLogin }: { onLogin: (kind: 'resident' | 'staff'
 
       <section className="lp-steps" id="lp-how">
         <div>
-          <span className="lp-pill dark">Simple and secure</span>
-          <h2>Better health in three easy steps.</h2>
+          <span className="lp-pill dark">Simple &amp; Verified</span>
+          <h2>Community healthcare in three easy steps.</h2>
         </div>
         <ol>
           {STEPS.map((s, i) => (
@@ -141,11 +194,11 @@ export default function Home({ onLogin }: { onLogin: (kind: 'resident' | 'staff'
       </section>
 
       <section className="lp-section lp-about">
-        <span className="lp-pill">About the project</span>
+        <span className="lp-pill">Official System Scope</span>
         <h2 className="lp-title-sm">{PROJECT.title}</h2>
         <p className="lp-sub">
-          An integrated administrative and resident platform for the Municipality of {MUNICIPALITY}'s Rolling Botika program: free consultations, rapid blood sugar screenings, medicine
-          distribution, eye and dental check-ups, and vaccinations.
+          Operated by the {PROJECT.operator} under <em>&ldquo;{PROGRAM_SLOGAN}&rdquo;</em>: free primary-care consultations, rapid blood
+          sugar screenings, blood pressure &amp; vision assessments, community vaccinations, and FEFO-verified medicine distribution.
         </p>
         <div className="lp-team">
           {PROJECT.team.map((m) => (
@@ -155,33 +208,40 @@ export default function Home({ onLogin }: { onLogin: (kind: 'resident' | 'staff'
             </span>
           ))}
         </div>
-        <button className="lp-link" onClick={() => onLogin('staff')}>
-          Municipal health personnel? Sign in here <ChevronRight size={18} />
-        </button>
       </section>
 
       <footer className="lp-foot">
         <Brand small />
-        <p>Serbisyong may malasakit para sa bawat Taytayeño.</p>
+        <p>{PROGRAM_SLOGAN} — Municipal Health Office of {MUNICIPALITY}, Rizal.</p>
+        <p style={{ maxWidth: 780, margin: '8px auto', fontSize: 12, opacity: 0.85 }}>{NON_DIAGNOSTIC_DISCLAIMER}</p>
         <small>© {new Date().getFullYear()} Municipality of {MUNICIPALITY}, Rizal</small>
       </footer>
 
-      <button className="lp-help" onClick={() => setHelp(true)} aria-label="Help">
+      <button type="button" className="lp-help" onClick={() => setHelp(true)} aria-label="Help">
         <HelpCircle size={26} />
       </button>
+
       {help && (
         <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setHelp(false)}>
           <div className="lp-help-card" role="dialog" aria-modal="true" aria-label="Need help?">
-            <button className="icon-btn" onClick={() => setHelp(false)} aria-label="Close">
+            <button type="button" className="icon-btn" onClick={() => setHelp(false)} aria-label="Close">
               <X size={20} />
             </button>
-            <h3>Need help?</h3>
-            <p>Our support team is here for you.</p>
+            <h3>Municipal Health Office Support</h3>
+            <p>Reach the Taytay MHO SMILECare support desk:</p>
             <ul>
-              <li><b>Phone</b> {PROJECT.supportPhone}</li>
-              <li><b>Email</b> {PROJECT.supportEmail}</li>
-              <li><b>Hours</b> {PROJECT.supportHours}</li>
-              <li><b>Address</b> {PROJECT.supportAddress}</li>
+              <li>
+                <b>Phone</b> {PROJECT.supportPhone}
+              </li>
+              <li>
+                <b>Email</b> {PROJECT.supportEmail}
+              </li>
+              <li>
+                <b>Hours</b> {PROJECT.supportHours}
+              </li>
+              <li>
+                <b>Address</b> {PROJECT.supportAddress}
+              </li>
             </ul>
           </div>
         </div>

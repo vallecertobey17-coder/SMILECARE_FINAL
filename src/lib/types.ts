@@ -1,81 +1,160 @@
+export type AuthoritativeRole = 'RESIDENT' | 'ADMIN' | 'DOCTOR' | 'PHARMACIST' | 'ROLLING_BOTIKA_STAFF'
+export type StaffRole = 'Administrator' | 'Municipal Health Doctor' | 'Pharmacist' | 'Rolling Botika Staff'
+export const STAFF_ROLES: StaffRole[] = ['Administrator', 'Municipal Health Doctor', 'Pharmacist', 'Rolling Botika Staff']
+
 export type ResidentStatus = 'APPROVED' | 'PENDING' | 'REJECTED'
 export interface Resident {
   id: string
+  numericId?: number
   name: string
   healthId: string
+  signedQrPayload?: string
   barangay: string
   status: ResidentStatus
-  registered: string // ISO date
+  registered: string
   birthdate?: string
+  sex?: string
   contact?: string
   address?: string
-  email?: string // linked resident account
-  walkIn?: boolean // registered in person by staff
-  idDocument?: string // name of uploaded verification document
-  idDocumentData?: string // small data URL preview of the document
+  email?: string
+  priorityCategory?: 'NONE' | 'SENIOR' | 'PWD' | 'PREGNANT'
+  walkIn?: boolean
+  idDocument?: string
+  idDocumentData?: string
   verifiedAt?: string
   verifiedBy?: string
   remarks?: string
+  rowVersion?: number
+}
+
+export type BatchStatus = 'ACTIVE' | 'NEAR_EXPIRY' | 'EXPIRED' | 'DEPLETED'
+export interface MedicineBatch {
+  id: number
+  medicineId: number
+  batchNumber: string
+  expiryDate: string // YYYY-MM-DD
+  quantityAvailable: number
+  initialQuantity: number
+  supplierSource?: string
+  storageLocation: string
+  unitId: string
+  status: BatchStatus
+  rowVersion: number
+}
+
+export type LedgerActionType =
+  | 'STOCK_IN'
+  | 'DISPENSE_OUT'
+  | 'ADJUSTMENT_IN'
+  | 'ADJUSTMENT_OUT'
+  | 'EXPIRED_DISPOSAL'
+  | 'DAMAGED_WRITEOFF'
+  | 'RETURN_IN'
+
+export interface LedgerEntry {
+  ledgerId: string
+  medicineId: number
+  medicineName: string
+  strength: string
+  unit: string
+  batchId: number
+  batchNumber: string
+  expiryDate: string
+  unitId: string
+  storageLocation: string
+  actionType: LedgerActionType
+  quantityDelta: number
+  balanceBefore: number
+  balanceAfter: number
+  referenceType?: string
+  referenceId?: string
+  reasonNotes?: string
+  performedByUserId: number
+  performedByName: string
+  performedByRole: string
+  sourceMode: 'ONLINE' | 'OFFLINE_SYNCED'
+  clientDeviceId?: string
+  idempotencyKey?: string
+  createdAt: string
 }
 
 export interface Medicine {
   id: string
+  numericId?: number
   name: string
-  strength: string // e.g. 500mg
-  form: string // e.g. tablet
-  stock: number // central health office stock
-  unit: string // e.g. blister packs
-  expiry: string // YYYY-MM
+  brandName?: string
+  strength: string
+  form: string
+  category?: string
+  abcClass?: 'A' | 'B' | 'C'
+  venClass?: 'V' | 'E' | 'N'
+  stock: number
+  totalAvailable?: number
+  nearExpiryQty?: number
+  expiredQty?: number
+  unit: string
+  expiry: string // YYYY-MM or YYYY-MM-DD
+  fefoNextBatchNumber?: string | null
   reorderLevel: number
   location?: string
-  purpose?: string // recorded purpose, shown to residents and used by Ask SMILE
-  usage?: string // basic usage guidance
+  purpose?: string
+  usage?: string
+  batches?: MedicineBatch[]
+  rowVersion?: number
 }
 export type MedicineStatus = 'GOOD' | 'LOW STOCK' | 'EXPIRING SOON' | 'EXPIRED' | 'OUT OF STOCK'
 
-/** The 5 community health programs from the SMILECare proposal (eye & dental split). */
+/** Official Taytay Rolling Botika community health programs. */
 export const PROGRAMS = [
   'Free Consultation',
   'Rapid Blood Sugar Screening',
   'Medicine Distribution',
-  'Eye Check-up',
-  'Dental Check-up',
-  'Vaccination',
+  'Vision & Vital Signs Screening',
+  'Blood Pressure & Vital Signs Screening',
+  'Vaccination & Immunization',
 ] as const
 
 export type ServiceStatus = 'SCHEDULED' | 'ONGOING' | 'COMPLETED' | 'CANCELLED'
 export interface Service {
   id: string
+  numericId?: number
   name: string
   location: string
   barangay?: string
-  date: string // YYYY-MM-DD
-  start: string // HH:MM
-  end: string // HH:MM
+  date: string
+  start: string
+  end: string
   capacity: number
   booked: number
   status: ServiceStatus
   category?: string
-  unitId?: string // Rolling Botika unit deployed for this service
+  doctorName?: string
+  unitId?: string
+  rowVersion?: number
 }
 
 export type DispenseStatus = 'COMPLETED' | 'PENDING' | 'ERROR'
 export interface DispenseItem {
   medicineId: string
-  label: string // "Paracetamol (500mg)"
+  label: string
   qty: number
+  batchNumber?: string
+  expiryDate?: string
 }
 export interface Dispensing {
   id: string
   ref: string
   residentName: string
   residentId?: string
+  qrCodeId?: string
   items: DispenseItem[]
   status: DispenseStatus
-  date: string // ISO datetime
+  date: string
   note?: string
-  source?: string // 'central' or a unit id
+  source?: string
+  barangayLocation?: string
   verifiedBy?: string
+  sourceMode?: 'ONLINE' | 'OFFLINE_SYNCED'
   appointmentId?: string
 }
 
@@ -87,7 +166,7 @@ export interface Transaction {
   doctor: string
   barangay: string
   amount: number
-  date: string // ISO datetime
+  date: string
 }
 
 export type UnitStatus = 'IN PROGRESS' | 'OPEN' | 'CLOSED'
@@ -96,31 +175,40 @@ export interface Unit {
   name: string
   location: string
   barangay?: string
-  until: string // HH:MM
+  until: string
+  operatingHours?: string
   served: number
   queue: number
+  nowServingNumber?: string | null
   status: UnitStatus
   kind: 'Rolling Botika' | 'Health Office'
   description?: string
-  stock?: Record<string, number> // medicineId -> quantity loaded on this unit
-  services?: string[] // programs offered at this deployment
-  coords?: [number, number] // deployment site (lat, lng)
+  stock?: Record<string, number>
+  services?: string[]
+  coords?: [number, number]
 }
 
-export type AnnouncementCategory = 'URGENT' | 'ROLLING BOTIKA' | 'ADVISORY' | 'APPOINTMENT'
+export type AnnouncementCategory = 'URGENT' | 'ROLLING BOTIKA' | 'ADVISORY' | 'APPOINTMENT' | 'SCHEDULE' | 'PROGRAM'
 export interface Announcement {
   id: string
+  numericId?: number
   title: string
+  summary?: string
   body: string
   category: AnnouncementCategory
-  date: string // ISO datetime
+  date: string
   barangay?: string
   author?: string
+  imageUrl?: string
+  ctaLabel?: string
+  ctaRoute?: string
+  isPinned?: boolean
 }
 
 export type AppointmentStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED'
 export interface Appointment {
   id: string
+  numericId?: number
   ref: string
   residentId: string
   residentName: string
@@ -128,8 +216,8 @@ export interface Appointment {
   kind: 'appointment' | 'medicine' | 'both'
   serviceId?: string
   serviceName?: string
-  date: string // YYYY-MM-DD
-  time?: string // e.g. "9:30 - 10:00 AM"
+  date: string
+  time?: string
   location: string
   doctor?: string
   medicines?: DispenseItem[]
@@ -138,10 +226,12 @@ export interface Appointment {
   notes?: string
 }
 
-export type TicketStatus = 'WAITING' | 'SERVING' | 'DONE' | 'CANCELLED' | 'NO_SHOW'
+export type TicketStatus = 'WAITING' | 'CALLING' | 'SERVING' | 'DONE' | 'CANCELLED' | 'NO_SHOW'
 export type PriorityType = 'Senior citizen' | 'PWD' | 'Pregnant'
 export interface Ticket {
   id: string
+  numericId?: number
+  ticketCode?: string
   unitId: string
   unitName: string
   number: number
@@ -150,9 +240,9 @@ export interface Ticket {
   purpose: string
   status: TicketStatus
   createdAt: string
-  service?: string // queue lane: Consultation, Medicine pickup, Screening, Vaccination
-  priority?: PriorityType // RA 9994 / RA 10754 priority lane
-  order?: number // position key (defaults to number; moved back on a no-show)
+  service?: string
+  priority?: PriorityType
+  order?: number
   calledAt?: string
   doneAt?: string
   noShows?: number
@@ -161,16 +251,22 @@ export interface Ticket {
 
 export interface Consultation {
   id: string
+  numericId?: number
   residentId?: string
   residentName: string
   barangay?: string
-  date: string // ISO datetime
-  type: string // program, e.g. Free Consultation, Rapid Blood Sugar Screening
+  date: string
+  type: string
   complaint?: string
-  bp?: string // "138/88"
-  bloodSugar?: number // mg/dL
+  bp?: string
+  bpSystolic?: number
+  bpDiastolic?: number
+  bloodSugar?: number
+  temperatureC?: number
+  weightKg?: number
   findings?: string
   advice?: string
+  followUpDate?: string
   doctor: string
   location: string
   unitId?: string
@@ -178,16 +274,18 @@ export interface Consultation {
 
 export interface Vaccination {
   id: string
+  numericId?: number
   residentId?: string
   residentName: string
   barangay?: string
   vaccine: string
   dose: string
-  date: string // ISO datetime
+  date: string
   location: string
   administeredBy: string
   lot?: string
-  nextDose?: string // YYYY-MM-DD
+  site?: string
+  nextDose?: string
 }
 
 export interface AuditEntry {
@@ -195,24 +293,26 @@ export interface AuditEntry {
   at: string
   actor: string
   role: string
-  action: string // create | update | delete | login | backup | restore ...
+  action: string
   entity: string
   summary: string
 }
 
-export type StaffRole = 'Administrator' | 'Municipal Health Doctor' | 'Pharmacist' | 'Rolling Botika Staff'
-export const STAFF_ROLES: StaffRole[] = ['Administrator', 'Municipal Health Doctor', 'Pharmacist', 'Rolling Botika Staff']
 export interface Staff {
   id: string
+  numericId?: number
   name: string
   email: string
+  username?: string
   role: StaffRole
+  authoritativeRole?: AuthoritativeRole
   title?: string
   active: boolean
 }
 
 export interface SupportRequest {
   id: string
+  numericId?: number
   name: string
   email: string
   mobile?: string
@@ -222,22 +322,22 @@ export interface SupportRequest {
   status: 'OPEN' | 'RESOLVED'
 }
 
-/** External entity: medicine and supply suppliers (DFD process 6.0). */
 export interface Supplier {
   id: string
+  numericId?: number
   name: string
   contact: string
   phone?: string
   email?: string
-  supplies: string // medicines / supplies they provide
-  leadDays: number // usual delivery time
-  availability?: string // latest stock availability reported by the supplier
+  supplies: string
+  leadDays: number
+  availability?: string
 }
 
 export type SupplyOrderStatus = 'REQUESTED' | 'ORDERED' | 'DELIVERED' | 'CANCELLED'
-/** Medicine/supply requirement → purchase order → delivery (DFD process 6.0). */
 export interface SupplyOrder {
   id: string
+  numericId?: number
   ref: string
   medicineId: string
   label: string
@@ -256,13 +356,42 @@ export interface SupplyOrder {
   notes?: string
 }
 
-/** D5 Knowledge base used by Ask SMILE (DFD process 3.0). */
 export interface KnowledgeEntry {
   id: string
+  numericId?: number
   question: string
   answer: string
   category: string
-  keywords: string // comma-separated
+  keywords: string
+}
+
+export interface SyncConflictRecord {
+  conflict_id: string
+  idempotency_key?: string
+  entity_type: string
+  entity_id: string
+  conflict_reason: string
+  serverSnapshot: Record<string, unknown>
+  incomingPayload: Record<string, unknown>
+  submitted_by_user_id: number
+  submitted_by_name: string
+  device_id?: string
+  status: 'OPEN' | 'RESOLVED_KEEP_SERVER' | 'RESOLVED_APPLY_INCOMING' | 'RESOLVED_MERGED'
+  resolution_notes?: string
+  created_at: string
+  resolved_at?: string
+}
+
+export interface NotificationRecord {
+  id: number
+  user_id?: number | null
+  role_target?: string | null
+  category: string
+  title: string
+  body: string
+  action_url?: string | null
+  is_read: number
+  created_at: string
 }
 
 export interface Collections {

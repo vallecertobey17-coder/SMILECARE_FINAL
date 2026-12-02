@@ -224,7 +224,20 @@ export function StatCard({
 }
 
 /* ---------- Page heading ---------- */
-export function PageHead({ title, subtitle, eyebrow, actions }: { title: string; subtitle?: string; eyebrow?: string; actions?: ReactNode }) {
+export function PageHead({
+  title,
+  subtitle,
+  eyebrow,
+  actions,
+  action,
+}: {
+  title: string
+  subtitle?: string
+  eyebrow?: string
+  actions?: ReactNode
+  action?: ReactNode
+}) {
+  const act = actions ?? action
   return (
     <div className="page-head">
       <div>
@@ -232,7 +245,7 @@ export function PageHead({ title, subtitle, eyebrow, actions }: { title: string;
         <h1>{title}</h1>
         {subtitle && <p className="muted">{subtitle}</p>}
       </div>
-      {actions && <div className="page-actions">{actions}</div>}
+      {act && <div className="page-actions">{act}</div>}
     </div>
   )
 }
@@ -276,17 +289,19 @@ export function Toolbar({
           </button>
         )}
       </div>
-      <div className="select-wrap">
-        <select value={status} onChange={(e) => onStatus(e.target.value)} aria-label="Status filter">
-          <option value="">{allLabel}</option>
-          {statuses.map((s) => (
-            <option key={s} value={s}>
-              {labels?.[s] ?? (s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s)}
-            </option>
-          ))}
-        </select>
-        <Icon name="chevron" className="select-chev" />
-      </div>
+      {statuses.length > 0 && (
+        <div className="select-wrap">
+          <select value={status} onChange={(e) => onStatus(e.target.value)} aria-label="Status filter">
+            <option value="">{allLabel}</option>
+            {statuses.map((s) => (
+              <option key={s} value={s}>
+                {labels?.[s] ?? (s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s)}
+              </option>
+            ))}
+          </select>
+          <Icon name="chevron" className="select-chev" />
+        </div>
+      )}
       {onToggleFilters && (
         <button className={`btn btn-primary btn-filter ${filtersOpen ? 'is-on' : ''}`} onClick={onToggleFilters} aria-expanded={filtersOpen}>
           <Icon name="filter" /> Filters{filterCount ? ` (${filterCount})` : ''}

@@ -5,7 +5,7 @@ import { useStore } from '../lib/store'
 import type { PriorityType, Ticket, Unit, UnitStatus } from '../lib/types'
 import { Badge, RowMenu, Confirm, Empty, Field, Modal, PageHead, StatCard, useToast } from '../components/ui'
 import { fmtNum, fmtTime } from '../lib/utils'
-import { CUTOFF_MIN, PRIORITIES, SERVICES, avgMinutes, cutoffReached, missingTickets, nextNumber, pushBackOrder, queueStats, serviceOf, servingTicket, waitingList } from '../lib/epila'
+import { CUTOFF_MIN, PRIORITIES, SERVICES, avgMinutes, cutoffReached, nextNumber, pushBackOrder, queueStats, serviceOf, servingTicket, waitingList } from '../lib/epila'
 
 const STATUSES: UnitStatus[] = ['IN PROGRESS', 'OPEN', 'CLOSED']
 type Draft = Omit<Unit, 'id'>
@@ -13,8 +13,11 @@ const blank = (): Draft => ({ name: '', location: '', until: '17:00', served: 0,
 type WalkIn = { unit: Unit; who: string; service: string; priority: '' | PriorityType }
 const short = (n: string) => { const p = n.trim().split(/\s+/); return p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : p[0] }
 
-export default function Botika() {
-  const { data, add, update, remove, readOnly, log } = useStore()
+import { canAct, type Session } from '../lib/auth'
+
+export default function Botika({ session }: { session: Session }) {
+  const { data, add, update, remove, callNextEpila, readOnly: storeRO } = useStore()
+  const readOnly = storeRO || !canAct(session, 'manage-botika-queue')
   const toast = useToast()
   const [editing, setEditing] = useState<{ id?: string; draft: Draft } | null>(null)
   const [deleting, setDeleting] = useState<Unit | null>(null)
@@ -22,16 +25,10 @@ export default function Botika() {
   const [lane, setLane] = useState<Record<string, string>>({})
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
-
-  // Older saved data only kept a counter: give every queued person a real ticket once.
-  const synced = useRef(false)
+  const _unusedEffectRef = useRef(false)
   useEffect(() => {
-    if (readOnly || synced.current || !data.units.length) return
-    const miss = missingTickets(data)
-    if (!miss.length) { synced.current = true; return }
-    synced.current = true
-    ;(async () => { for (const t of miss) await add('tickets', t, { silent: true }) })().catch(() => {})
-  }, [data, readOnly])
+    _unusedEffectRef.current = true
+  }, [])
 
   const active = data.units.filter((u) => u.status !== 'CLOSED')
   const units = [...data.units].sort((a, b) => (a.status === 'CLOSED' ? 1 : 0) - (b.status === 'CLOSED' ? 1 : 0) || a.name.localeCompare(b.name))
@@ -40,22 +37,28 @@ export default function Botika() {
   async function run(u: Unit, fn: () => Promise<void>) {
     if (busy) return
     setBusy(u.id)
-    try { await fn() } catch (e: any) { toast(e.message, 'err') } finally { setBusy(null) }
+    try {
+      await fn()
+    } catch (e: unknown) {
+      toast(e instanceof Error ? e.message : 'Queue action failed', 'err')
+    } finally {
+      setBusy(null)
+    }
   }
-  const syncCount = async (u: Unit, served: number, removedFromLine: number) => update('units', u.id, { served, queue: Math.max(0, waitingCount(u) - removedFromLine) }, { silent: true })
+  const syncCount = async (u: Unit, served: number, removedFromLine: number) =>
+    update('units', u.id, { served, queue: Math.max(0, waitingCount(u) - removedFromLine) }, { silent: true })
 
-  /** Finish whoever is being served and call the next person (priority lane first). */
-  const callNext = (u: Unit) => run(u, async () => {
-    const now = new Date().toISOString()
-    const cur = servingTicket(data, u.id)
-    let served = u.served
-    if (cur) { await update('tickets', cur.id, { status: 'DONE', doneAt: now }, { silent: true }); served++ }
-    const next = waitingList(data, u.id, lane[u.id] || undefined)[0]
-    if (next) await update('tickets', next.id, { status: 'SERVING', calledAt: now }, { silent: true })
-    await syncCount(u, served, next ? 1 : 0)
-    log('call-next', 'units', `${u.name} now serving ${next ? `#${next.number} (${next.residentName})` : 'nobody'}`)
-    toast(next ? `Now serving #${next.number} • ${next.residentName}${next.priority ? ` • ${next.priority} priority` : ''}` : 'Line is empty')
-  })
+  /** Finish whoever is being served and call the next person via live API (dispatches Web Push & SMS!). */
+  const callNext = (u: Unit) =>
+    run(u, async () => {
+      const res = await callNextEpila(u.id, lane[u.id] || undefined)
+      const calledObj = res.called as { ticket_number?: string; resident_name?: string } | null
+      toast(
+        calledObj
+          ? `Now serving ${calledObj.ticket_number} • ${calledObj.resident_name} (Web Push sent)`
+          : 'No waiting tickets in queue'
+      )
+    })
   const complete = (u: Unit, t: Ticket) => run(u, async () => {
     await update('tickets', t.id, { status: 'DONE', doneAt: new Date().toISOString() }, { silent: true })
     await syncCount(u, u.served + 1, 0)

@@ -1,10 +1,24 @@
 import { useState } from 'react'
-import { BadgeCheck, Bell, ChevronRight, Clock, History, LifeBuoy, LogOut, Pencil, Save, ShieldAlert, Upload } from 'lucide-react'
+import {
+  BadgeCheck,
+  Bell,
+  ChevronRight,
+  Clock,
+  History,
+  LifeBuoy,
+  LogOut,
+  Maximize2,
+  Pencil,
+  Save,
+  ShieldAlert,
+  Upload,
+} from 'lucide-react'
 import { useStore } from '../../lib/store'
 import { useResident } from './context'
 import { QR } from '../../components/QR'
+import { SunlightQrModal } from '../../components/SunlightQrModal'
 import { Field, useToast } from '../../components/ui'
-import { initials, BARANGAYS, fmtDate } from '../../lib/utils'
+import { BARANGAYS, fmtDate, initials } from '../../lib/utils'
 import { MUNICIPALITY } from '../../config'
 
 export default function RProfile() {
@@ -12,29 +26,40 @@ export default function RProfile() {
   const { resident, go, onLogout } = useResident()
   const toast = useToast()
   const [editing, setEditing] = useState(false)
-  const [f, setF] = useState({ name: resident.name, birthdate: resident.birthdate ?? '', contact: resident.contact ?? '', address: resident.address ?? '', barangay: resident.barangay })
+  const [sunlightOpen, setSunlightOpen] = useState(false)
+  const [f, setF] = useState({
+    name: resident.name,
+    birthdate: resident.birthdate ?? '',
+    contact: resident.contact ?? '',
+    address: resident.address ?? '',
+    barangay: resident.barangay,
+  })
   const set = (k: keyof typeof f, v: string) => setF((p) => ({ ...p, [k]: v }))
   const verified = resident.status === 'APPROVED'
 
   async function save() {
     if (!f.name.trim()) return toast('Full name is required', 'err')
     try {
-      // Changing name or barangay of a verified resident sends the record back for re-verification.
       const sensitive = verified && (f.name.trim() !== resident.name || f.barangay !== resident.barangay)
-      await update('residents', resident.id, { ...f, name: f.name.trim(), ...(sensitive ? { status: 'PENDING' as const } : {}) })
-      toast(sensitive ? 'Saved • your record will be re-verified' : 'Profile saved')
+      await update('residents', resident.id, {
+        ...f,
+        name: f.name.trim(),
+        rowVersion: resident.rowVersion,
+        ...(sensitive ? { status: 'PENDING' as const } : {}),
+      })
+      toast(sensitive ? 'Saved • your record will be re-verified by MHO' : 'Profile saved')
       setEditing(false)
-    } catch (e: any) {
-      toast(e.message, 'err')
+    } catch (e: unknown) {
+      toast(e instanceof Error ? e.message : 'Could not save profile', 'err')
     }
   }
 
   async function reupload(file: File) {
     try {
       await update('residents', resident.id, { idDocument: file.name, status: 'PENDING', remarks: '' })
-      toast('Document submitted for review')
-    } catch (e: any) {
-      toast(e.message, 'err')
+      toast('Document submitted for MHO verification review')
+    } catch (e: unknown) {
+      toast(e instanceof Error ? e.message : 'Upload failed', 'err')
     }
   }
 
@@ -43,7 +68,7 @@ export default function RProfile() {
       <div className="page-head">
         <div>
           <h1 className="rtitle">Profile and QR Health ID</h1>
-          <p>Manage your information and digital health card.</p>
+          <p>Present your signed Digital Health ID Pass at any Taytay Rolling Botika stop.</p>
         </div>
       </div>
       <div className="profile-grid">
@@ -52,14 +77,23 @@ export default function RProfile() {
             <span className="avatar lg">{initials(resident.name)}</span>
             <span>
               <b>{resident.name}</b>
-              <small>{verified ? `Verified resident since ${new Date((resident.verifiedAt ?? resident.registered) + 'T00:00:00').getFullYear()}` : 'Verification pending'}</small>
+              <small>
+                {verified
+                  ? `Verified resident since ${new Date((resident.verifiedAt ?? resident.registered) + 'T00:00:00').getFullYear()}`
+                  : 'Verification pending'}
+              </small>
               <code>{resident.healthId}</code>
             </span>
           </div>
           <div className="id-qr">
-            <QR value={resident.healthId} size={190} label={`QR Health ID ${resident.healthId}`} />
+            <QR value={resident.signedQrPayload || resident.healthId} size={190} label={`QR Health ID ${resident.healthId}`} />
           </div>
-          <p className="id-cap">Scan to securely access my health profile</p>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+            <button type="button" className="btn btn-white sm" onClick={() => setSunlightOpen(true)}>
+              <Maximize2 size={15} /> Full-Screen Sunlight QR Pass
+            </button>
+          </div>
+          <p className="id-cap">Cryptographically signed MHO QR Health ID</p>
           <div className="id-foot">
             <span>Municipality of {MUNICIPALITY} • SMILECare Health ID</span>
             <span className={`pill ${verified ? 'pill-ok' : 'pill-wait'}`}>{verified ? 'VERIFIED RESIDENT' : resident.status}</span>
@@ -108,19 +142,43 @@ export default function RProfile() {
             </div>
           ) : (
             <div className="stack">
-              <div className="info-row"><span className="muted">Full name</span><b>{resident.name}</b></div>
-              <div className="info-row"><span className="muted">Date of Birth</span><b>{resident.birthdate ? fmtDate(resident.birthdate) : '—'}</b></div>
-              <div className="info-row"><span className="muted">Mobile Number</span><b>{resident.contact || '—'}</b></div>
-              <div className="info-row"><span className="muted">Address</span><b>{resident.address || '—'}</b></div>
-              <div className="info-row"><span className="muted">Barangay</span><b>{resident.barangay}</b></div>
-              <div className="info-row"><span className="muted">Email</span><b>{resident.email || '—'}</b></div>
+              <div className="info-row">
+                <span className="muted">Full name</span>
+                <b>{resident.name}</b>
+              </div>
+              <div className="info-row">
+                <span className="muted">Date of Birth</span>
+                <b>{resident.birthdate ? fmtDate(resident.birthdate) : '—'}</b>
+              </div>
+              <div className="info-row">
+                <span className="muted">Mobile Number</span>
+                <b>{resident.contact || '—'}</b>
+              </div>
+              <div className="info-row">
+                <span className="muted">Address</span>
+                <b>{resident.address || '—'}</b>
+              </div>
+              <div className="info-row">
+                <span className="muted">Barangay</span>
+                <b>{resident.barangay}</b>
+              </div>
+              <div className="info-row">
+                <span className="muted">Email</span>
+                <b>{resident.email || '—'}</b>
+              </div>
             </div>
           )}
 
           <div className={`verify-row ${resident.status.toLowerCase()}`}>
             {verified ? <BadgeCheck size={24} /> : resident.status === 'PENDING' ? <Clock size={24} /> : <ShieldAlert size={24} />}
             <span className="grow">
-              <b>{verified ? 'Resident identity verified' : resident.status === 'PENDING' ? 'Verification in progress' : 'Verification not approved'}</b>
+              <b>
+                {verified
+                  ? 'Resident identity verified'
+                  : resident.status === 'PENDING'
+                    ? 'Verification in progress'
+                    : 'Verification not approved'}
+              </b>
               <small className="muted">
                 {verified
                   ? `Verified on ${fmtDate(resident.verifiedAt ?? resident.registered)}`
@@ -129,7 +187,9 @@ export default function RProfile() {
                     : resident.remarks || 'Please upload a clearer document.'}
               </small>
             </span>
-            <span className={`pill ${verified ? 'pill-ok' : resident.status === 'PENDING' ? 'pill-wait' : 'pill-no'}`}>{resident.status}</span>
+            <span className={`pill ${verified ? 'pill-ok' : resident.status === 'PENDING' ? 'pill-wait' : 'pill-no'}`}>
+              {resident.status}
+            </span>
           </div>
           {!verified && (
             <label className="upload">
@@ -143,13 +203,41 @@ export default function RProfile() {
           )}
         </section>
       </div>
+
       <section className="card more-links">
-        <div className="card-head"><h3>More</h3></div>
-        <button className="more-link" onClick={() => go('my-history')}><History size={20} /><span className="grow">Health History</span><ChevronRight size={18} /></button>
-        <button className="more-link" onClick={() => go('my-announcements')}><Bell size={20} /><span className="grow">Announcements</span><ChevronRight size={18} /></button>
-        <button className="more-link" onClick={() => go('my-help')}><LifeBuoy size={20} /><span className="grow">Need help? Contact IT Support</span><ChevronRight size={18} /></button>
-        <button className="more-link danger" onClick={onLogout}><LogOut size={20} /><span className="grow">Sign out</span></button>
+        <div className="card-head">
+          <h3>More</h3>
+        </div>
+        <button className="more-link" onClick={() => go('my-history')}>
+          <History size={20} />
+          <span className="grow">Health History</span>
+          <ChevronRight size={18} />
+        </button>
+        <button className="more-link" onClick={() => go('my-announcements')}>
+          <Bell size={20} />
+          <span className="grow">Announcements</span>
+          <ChevronRight size={18} />
+        </button>
+        <button className="more-link" onClick={() => go('my-help')}>
+          <LifeBuoy size={20} />
+          <span className="grow">Need help? Contact MHO IT Support</span>
+          <ChevronRight size={18} />
+        </button>
+        <button className="more-link danger" onClick={onLogout}>
+          <LogOut size={20} />
+          <span className="grow">Sign out (clears local health cache)</span>
+        </button>
       </section>
+
+      <SunlightQrModal
+        open={sunlightOpen}
+        onClose={() => setSunlightOpen(false)}
+        residentName={resident.name}
+        healthId={resident.healthId}
+        signedQrPayload={resident.signedQrPayload}
+        barangay={resident.barangay}
+        verified={verified}
+      />
     </div>
   )
 }

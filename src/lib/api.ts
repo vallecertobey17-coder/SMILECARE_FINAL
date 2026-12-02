@@ -1,0 +1,130 @@
+import { cacheEntitySnapshot, readCachedEntitySnapshot } from './offlineDb'
+
+export class ApiError extends Error {
+  statusCode: number
+  code: string
+  details?: Record<string, unknown>
+
+  constructor(message: string, statusCode = 500, code = 'API_ERROR', details?: Record<string, unknown>) {
+    super(message)
+    this.statusCode = statusCode
+    this.code = code
+    this.details = details
+  }
+}
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api/v1'
+let accessTokenMemory: string | null = null
+let refreshInFlight: Promise<boolean> | null = null
+
+export function setMemoryAccessToken(token: string | null) {
+  accessTokenMemory = token
+}
+
+async function tryRefreshSession(): Promise<boolean> {
+  if (refreshInFlight) return refreshInFlight
+  refreshInFlight = (async () => {
+    try {
+      const resp = await fetch(`${API_BASE}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+      })
+      if (!resp.ok) return false
+      const json = (await resp.json()) as { accessToken?: string }
+      if (json.accessToken) accessTokenMemory = json.accessToken
+      return true
+    } catch {
+      return false
+    } finally {
+      refreshInFlight = null
+    }
+  })()
+  return refreshInFlight
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: {
+    method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
+    body?: unknown
+    cacheKey?: string
+    cacheCollection?: string
+    cacheSensitive?: boolean
+    skipAuthRefresh?: boolean
+  } = {}
+): Promise<T> {
+  const method = options.method || 'GET'
+  const url = path.startsWith('http') ? path : `${API_BASE}${path.startsWith('/') ? path : '/' + path}`
+
+  if (method === 'GET' && !navigator.onLine && options.cacheKey) {
+    const cached = await readCachedEntitySnapshot<T>(options.cacheKey)
+    if (cached !== null) return cached
+  }
+
+  const doFetch = async () => {
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+    }
+    if (options.body !== undefined) {
+      headers['Content-Type'] = 'application/json'
+    }
+    if (accessTokenMemory) {
+      headers.Authorization = `Bearer ${accessTokenMemory}`
+    }
+    return fetch(url, {
+      method,
+      credentials: 'include',
+      headers,
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    })
+  }
+
+  try {
+    let resp = await doFetch()
+
+    if (resp.status === 401 && !options.skipAuthRefresh && !path.startsWith('/auth/login') && !path.startsWith('/auth/refresh')) {
+      const refreshed = await tryRefreshSession()
+      if (refreshed) {
+        resp = await doFetch()
+      }
+    }
+
+    if (!resp.ok) {
+      let errJson: { error?: string; message?: string; details?: Record<string, unknown> } = {}
+      try {
+        errJson = await resp.json()
+      } catch {
+        // Non-JSON error body
+      }
+      throw new ApiError(
+        errJson.message || `Request failed (${resp.status})`,
+        resp.status,
+        errJson.error || 'HTTP_ERROR',
+        errJson.details
+      )
+    }
+
+    const data = (await resp.json()) as T
+    if (method === 'GET' && options.cacheKey) {
+      await cacheEntitySnapshot(
+        options.cacheKey,
+        options.cacheCollection || 'general',
+        data,
+        options.cacheSensitive ?? true
+      )
+    }
+    return data
+  } catch (err) {
+    if (err instanceof ApiError) throw err
+    if (method === 'GET' && options.cacheKey) {
+      const cached = await readCachedEntitySnapshot<T>(options.cacheKey)
+      if (cached !== null) return cached
+    }
+    throw new ApiError(
+      navigator.onLine ? 'Unable to connect to SMILECare API server.' : 'You are currently offline.',
+      0,
+      'NETWORK_OFFLINE'
+    )
+  }
+}

@@ -1,9 +1,11 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Calendar, FileText, HeartPulse } from 'lucide-react'
 import { useStore } from '../../lib/store'
 import { useResident } from './context'
 import { Icon } from '../../components/Icon'
-import { fmtTime, isoDate } from '../../lib/utils'
+import { HeroCarousel } from '../../components/HeroCarousel'
+import { SunlightQrModal } from '../../components/SunlightQrModal'
+import { isoDate } from '../../lib/utils'
 import { residentHistory } from '../../lib/domain'
 import { VerificationBanner } from './shared'
 
@@ -15,29 +17,48 @@ export function filipinoGreeting(d = new Date()) {
 export default function RHome() {
   const { data } = useStore()
   const { resident, go } = useResident()
+  const [sunlightQrOpen, setSunlightQrOpen] = useState(false)
   const today = isoDate()
   const first = resident.name.split(' ')[0]
 
   const nextVisit = useMemo(() => {
-    const upcoming = data.services.filter((s) => s.date >= today && s.status !== 'CANCELLED' && s.status !== 'COMPLETED').sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start))
+    const upcoming = data.services
+      .filter((s) => s.date >= today && s.status !== 'CANCELLED' && s.status !== 'COMPLETED')
+      .sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start))
     return upcoming.find((s) => s.barangay === resident.barangay) ?? upcoming[0]
   }, [data.services, today, resident.barangay])
 
   const nextAppt = useMemo(
-    () => data.appointments.filter((a) => a.residentId === resident.id && a.date >= today && (a.status === 'CONFIRMED' || a.status === 'PENDING')).sort((a, b) => a.date.localeCompare(b.date))[0],
-    [data.appointments, resident.id, today],
+    () =>
+      data.appointments
+        .filter((a) => a.residentId === resident.id && a.date >= today && (a.status === 'CONFIRMED' || a.status === 'PENDING'))
+        .sort((a, b) => a.date.localeCompare(b.date))[0],
+    [data.appointments, resident.id, today]
   )
   const history = useMemo(() => residentHistory(data, resident), [data, resident])
-  const lastBp = data.consultations.filter((c) => (c.residentId === resident.id || c.residentName === resident.name) && c.bp).sort((a, b) => b.date.localeCompare(a.date))[0]
-  const lastSugar = data.consultations.filter((c) => (c.residentId === resident.id || c.residentName === resident.name) && c.bloodSugar).sort((a, b) => b.date.localeCompare(a.date))[0]
+  const lastBp = data.consultations
+    .filter((c) => (c.residentId === resident.id || c.residentName === resident.name) && c.bp)
+    .sort((a, b) => b.date.localeCompare(a.date))[0]
+  const lastSugar = data.consultations
+    .filter((c) => (c.residentId === resident.id || c.residentName === resident.name) && c.bloodSugar)
+    .sort((a, b) => b.date.localeCompare(a.date))[0]
 
   const reminder = (() => {
     const bp = lastBp?.bp?.split('/').map(Number)
     if (bp && (bp[0] >= 130 || bp[1] >= 85))
-      return { title: "It's time to check your blood pressure.", text: `Your last reading was ${lastBp!.bp} mmHg. Regular monitoring helps you stay ahead.` }
+      return {
+        title: "It's time to check your blood pressure.",
+        text: `Your last reading was ${lastBp!.bp} mmHg. Regular monitoring helps you stay ahead.`,
+      }
     if (lastSugar && (lastSugar.bloodSugar ?? 0) >= 100)
-      return { title: 'Keep an eye on your blood sugar.', text: `Your last result was ${lastSugar.bloodSugar} mg/dL. A free Rapid Blood Sugar Screening is available at Rolling Botika visits.` }
-    return { title: 'Stay on top of your health.', text: 'Book a free consultation or screening at the next Rolling Botika visit in your barangay.' }
+      return {
+        title: 'Keep an eye on your blood sugar.',
+        text: `Your last result was ${lastSugar.bloodSugar} mg/dL. A free Rapid Blood Sugar Screening is available at Rolling Botika visits.`,
+      }
+    return {
+      title: 'Stay on top of your health.',
+      text: 'Book a free primary-care consultation or screening at the next Rolling Botika visit in your barangay.',
+    }
   })()
 
   const d = new Date()
@@ -51,31 +72,42 @@ export default function RHome() {
             {filipinoGreeting(d)} • {d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
           </div>
           <h1 className="greet-title">Hey, {first} 👋</h1>
-          <p>Manage your information and digital health card.</p>
+          <p>Taytay Rolling Botika Resident Portal • Brgy. {resident.barangay}</p>
         </div>
       </div>
 
+      <HeroCarousel announcements={data.announcements} schedules={data.services} onNavigate={go} />
+
       <div className="stat-strip">
         <div>
-          <i><Calendar size={18} /></i>
+          <i>
+            <Calendar size={18} />
+          </i>
           <div>
             <small>Next visit</small>
             <b>
-              {(nextAppt || nextVisit)
-                ? new Date((nextAppt?.date ?? nextVisit!.date) + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+              {nextAppt || nextVisit
+                ? new Date((nextAppt?.date ?? nextVisit!.date) + 'T00:00:00').toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                  })
                 : 'None'}
             </b>
           </div>
         </div>
         <div>
-          <i><FileText size={18} /></i>
+          <i>
+            <FileText size={18} />
+          </i>
           <div>
             <small>Health records</small>
             <b>{history.length} total</b>
           </div>
         </div>
         <div>
-          <i><HeartPulse size={18} /></i>
+          <i>
+            <HeartPulse size={18} />
+          </i>
           <div>
             <small>Last BP</small>
             <b>{lastBp?.bp ? `${lastBp.bp}` : 'No record'}</b>
@@ -84,23 +116,6 @@ export default function RHome() {
       </div>
 
       <VerificationBanner />
-
-      {nextVisit && (
-        <div className="hero-banner">
-          <span className="hb-icon">
-            <Icon name="r-truck" />
-          </span>
-          <div className="grow">
-            <b>{nextVisit.unitId ? 'Rolling Botika' : nextVisit.name} is coming to Brgy. {nextVisit.barangay ?? nextVisit.location}</b>
-            <small>
-              {new Date(nextVisit.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} • {fmtTime(nextVisit.start)} - {fmtTime(nextVisit.end)} • {nextVisit.location}
-            </small>
-          </div>
-          <button className="btn btn-white" onClick={() => go('my-schedule')}>
-            View details
-          </button>
-        </div>
-      )}
 
       <div className="rhome-grid">
         <section>
@@ -140,20 +155,34 @@ export default function RHome() {
         </section>
 
         <div className="quick-grid">
-          {[
-            { label: 'Book appointment', icon: 'r-book' as const, to: 'my-booking' },
-            { label: 'Join E-Pila', icon: 'r-epila' as const, to: 'my-booking' },
-            { label: 'Show Health ID', icon: 'r-qr' as const, to: 'my-profile' },
-            { label: 'Ask SMILE', icon: 'r-chat' as const, to: 'ask-smile' },
-          ].map((q) => (
-            <button key={q.label} className="quick" onClick={() => go(q.to)}>
-              <span className="quick-ic">
-                <Icon name={q.icon} />
-              </span>
-              <span className="grow">{q.label}</span>
-              <Icon name="r-chev" className="ic-muted" />
-            </button>
-          ))}
+          <button className="quick" onClick={() => go('my-booking')}>
+            <span className="quick-ic">
+              <Icon name="r-book" />
+            </span>
+            <span className="grow">Book appointment</span>
+            <Icon name="r-chev" className="ic-muted" />
+          </button>
+          <button className="quick" onClick={() => go('my-booking')}>
+            <span className="quick-ic">
+              <Icon name="r-epila" />
+            </span>
+            <span className="grow">Join E-Pila</span>
+            <Icon name="r-chev" className="ic-muted" />
+          </button>
+          <button className="quick" onClick={() => setSunlightQrOpen(true)}>
+            <span className="quick-ic">
+              <Icon name="r-qr" />
+            </span>
+            <span className="grow">Show QR ID Pass</span>
+            <Icon name="r-chev" className="ic-muted" />
+          </button>
+          <button className="quick" onClick={() => go('ask-smile')}>
+            <span className="quick-ic">
+              <Icon name="r-chat" />
+            </span>
+            <span className="grow">Smile Assistant</span>
+            <Icon name="r-chev" className="ic-muted" />
+          </button>
         </div>
 
         <section>
@@ -164,7 +193,7 @@ export default function RHome() {
             </button>
           </div>
           <div className="activity">
-            {history.slice(0, 2).map((h) => (
+            {history.slice(0, 3).map((h) => (
               <div key={h.id} className="activity-item">
                 <span className="quick-ic">
                   <Icon name={h.kind === 'medicine' ? 'r-med' : h.kind === 'consultation' ? 'r-heart' : 'r-book'} />
@@ -194,6 +223,16 @@ export default function RHome() {
           </button>
         </section>
       </div>
+
+      <SunlightQrModal
+        open={sunlightQrOpen}
+        onClose={() => setSunlightQrOpen(false)}
+        residentName={resident.name}
+        healthId={resident.healthId}
+        signedQrPayload={resident.signedQrPayload}
+        barangay={resident.barangay}
+        verified={resident.status === 'APPROVED'}
+      />
     </div>
   )
 }

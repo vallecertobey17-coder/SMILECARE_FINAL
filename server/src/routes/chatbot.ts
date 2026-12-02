@@ -1,0 +1,153 @@
+import { Router } from 'express'
+import { z } from 'zod'
+import type { RowDataPacket } from 'mysql2/promise'
+import { CONFIG } from '../config.js'
+import { queryRows } from '../db.js'
+import { requireAuth } from '../middleware/auth.js'
+
+export const chatbotRouter = Router()
+
+const SYSTEM_PROMPT = `You are the Smile Health Assistant for SMILECare, the official Rolling Botika Mobile Health Information System of the Municipal Health Office (MHO) of Taytay, Rizal ("Serbisyong May Ngiti!").
+STRICT CLINICAL & REGULATORY GUARDRAILS:
+1. SMILECare is NOT a dental clinic or dental platform. Never mention dental care or tooth services.
+2. NON-DIAGNOSTIC ONLY: You MUST NOT diagnose medical conditions, prescribe medicines, alter dosages, or replace a licensed physician. Always include a brief reminder to consult an MHO physician for clinical evaluation.
+3. EMERGENCY RED FLAGS: If the user mentions chest pain, difficulty breathing, stroke signs, severe bleeding, seizure, unconsciousness, or self-harm, immediately instruct them to call 911 or proceed to the nearest emergency room / Taytay Emergency Hospital.
+4. Answer clearly and warmly in English or Tagalog/Taglish matching the user's language, using the live Taytay Rolling Botika schedules, medicine availability, and MHO knowledge base provided below.`
+
+const EMERGENCY_REGEX =
+  /\b(chest pain|sakit ng dibdib|can'?t breathe|hirap huminga|shortness of breath|stroke|slurred|unconscious|nahimatay|seizure|kumbulsyon|severe bleeding|overdose|suicide|self[- ]harm)\b/i
+
+chatbotRouter.post('/message', requireAuth, async (req, res) => {
+  const schema = z.object({
+    message: z.string().min(1).max(1200),
+    history: z
+      .array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().max(2000) }))
+      .max(10)
+      .optional(),
+  })
+
+  const parsed = schema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Please enter a valid question.' })
+    return
+  }
+
+  const q = parsed.data.message.trim()
+
+  if (EMERGENCY_REGEX.test(q)) {
+    res.json({
+      reply:
+        '⚠️ **Emergency Medical Alert:** Based on the symptoms mentioned, please **call 911 immediately** or proceed to the **Taytay Emergency Hospital / nearest Emergency Room** right away. SMILECare and the Smile Health Assistant cannot evaluate medical emergencies.',
+      disclaimer:
+        'Non-Diagnostic Notice: Smile Health Assistant provides general Rolling Botika information only and does not diagnose, prescribe, or replace emergency or licensed medical care.',
+      source: 'emergency-guardrail',
+    })
+    return
+  }
+
+  // Load live Taytay Rolling Botika context
+  const [units, schedules, meds, kb] = await Promise.all([
+    queryRows<RowDataPacket[]>("SELECT name, barangay, location, operating_hours, status, now_serving_number FROM rolling_botika_units WHERE status != 'CLOSED'"),
+    queryRows<RowDataPacket[]>('SELECT name, category, barangay, location, schedule_date, start_time, end_time FROM schedules WHERE schedule_date >= CURDATE() ORDER BY schedule_date ASC LIMIT 8'),
+    queryRows<RowDataPacket[]>(
+      `SELECT m.generic_name, m.strength, m.unit, m.purpose, m.usage_guidance,
+              COALESCE(SUM(CASE WHEN b.expiry_date > CURDATE() AND b.quantity_available > 0 THEN b.quantity_available ELSE 0 END), 0) AS avail
+       FROM medicines m
+       LEFT JOIN medicine_batches b ON b.medicine_id = m.id
+       WHERE m.is_active = 1
+       GROUP BY m.id`
+    ),
+    queryRows<RowDataPacket[]>('SELECT question, answer, keywords FROM knowledge_base'),
+  ])
+
+  const contextBlock = [
+    `Active Units: ${units.map((u) => `${u.name} at ${u.location}, Brgy. ${u.barangay} (${u.status}, ${u.operating_hours}${u.now_serving_number ? `, Now Serving ${u.now_serving_number}` : ''})`).join(' | ')}`,
+    `Upcoming Schedules: ${schedules.map((s) => `${s.schedule_date} ${s.start_time}-${s.end_time}: ${s.name} at ${s.location} (Brgy. ${s.barangay})`).join(' | ')}`,
+    `Available Medicines (FEFO unexpired): ${meds.map((m) => `${m.generic_name} ${m.strength}: ${m.avail} ${m.unit} (${m.purpose || 'primary care'})`).join(' | ')}`,
+    `MHO FAQ: ${kb.map((k) => `Q: ${k.question} A: ${k.answer}`).join(' | ')}`,
+  ].join('\n')
+
+  if (CONFIG.anthropic.apiKey) {
+    try {
+      const messages = [
+        ...(parsed.data.history || []).map((h) => ({ role: h.role, content: h.content })),
+        { role: 'user', content: q },
+      ]
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-api-key': CONFIG.anthropic.apiKey,
+          'anthropic-version': '2023-06-01',
+        },
+        body: JSON.stringify({
+          model: CONFIG.anthropic.model,
+          max_tokens: 450,
+          system: `${SYSTEM_PROMPT}\n\nLIVE TAYTAY MHO DATA:\n${contextBlock}`,
+          messages,
+        }),
+      })
+      if (resp.ok) {
+        const data = (await resp.json()) as { content?: { type: string; text?: string }[] }
+        const text = data.content?.find((c) => c.type === 'text')?.text
+        if (text) {
+          res.json({
+            reply: text,
+            disclaimer:
+              'Non-Diagnostic Notice: Smile Health Assistant provides general MHO Rolling Botika information only and does not diagnose, prescribe, or replace a licensed physician.',
+            source: 'anthropic-claude',
+          })
+          return
+        }
+      }
+    } catch {
+      // Gracefully fall back to grounded local MHO knowledge synthesis
+    }
+  }
+
+  // Grounded live-DB synthesis when ANTHROPIC_API_KEY is not set or upstream is unreachable
+  const lower = q.toLowerCase()
+  let reply = ''
+
+  const matchedMed = meds.find((m) => lower.includes(String(m.generic_name).toLowerCase()))
+  const matchedKb = kb.find(
+    (k) =>
+      lower.includes(String(k.question).toLowerCase().slice(0, 18)) ||
+      String(k.keywords || '')
+        .toLowerCase()
+        .split(',')
+        .some((kw) => kw.trim() && lower.includes(kw.trim()))
+  )
+
+  if (matchedMed) {
+    const qty = Number(matchedMed.avail)
+    reply =
+      qty > 0
+        ? `**${matchedMed.generic_name} ${matchedMed.strength}** currently has **${qty} ${matchedMed.unit}** available across Taytay MHO & Rolling Botika stock.${matchedMed.purpose ? ` Recorded purpose: *${matchedMed.purpose}*.` : ''}${matchedMed.usage_guidance ? ` General note: *${matchedMed.usage_guidance}*` : ''}\n\nBring your verified SMILECare QR Health ID and valid prescription to claim medicines. Please consult an MHO doctor before starting or changing any medication.`
+        : `**${matchedMed.generic_name} ${matchedMed.strength}** is currently **out of unexpired stock** at the dispensary. Please check the **Schedule** tab for upcoming restocks or consult a Municipal Health Office physician for guidance.`
+  } else if (/schedule|saan|kailan|where|when|barangay|botika|stop/i.test(lower)) {
+    const activeTxt = units.length
+      ? units.map((u) => `• **${u.name}** — ${u.location}, Brgy. ${u.barangay} (${u.operating_hours}, Status: ${u.status})`).join('\n')
+      : '• Check the Schedule page for active stops.'
+    const nextTxt = schedules
+      .slice(0, 3)
+      .map((s) => `• **${s.schedule_date}** (${s.start_time}–${s.end_time}): ${s.name} at ${s.location}, Brgy. ${s.barangay}`)
+      .join('\n')
+    reply = `Here are the latest **Taytay Rolling Botika** deployments:\n\n**Active Today:**\n${activeTxt}\n\n**Upcoming Visits:**\n${nextTxt || '• Additional barangay stops are being finalized by the MHO.'}`
+  } else if (/pila|queue|ticket|book|appointment/i.test(lower)) {
+    reply =
+      'You can join the digital queue or book a visit under **Appointment & E-Pila**:\n1. Ensure your Taytay Resident account is **Verified**.\n2. Choose your Rolling Botika unit or scheduled primary-care service.\n3. Receive your live E-Pila ticket (`A-###` or Priority `P-###` for Seniors, PWDs, and Pregnant residents) with automatic push notifications as your turn approaches.'
+  } else if (matchedKb) {
+    reply = `${matchedKb.answer}\n\n*Reminder: For personal medical concerns, please consult a licensed Municipal Health Office doctor.*`
+  } else {
+    reply =
+      `Hello! I'm the **Smile Health Assistant** for the **Taytay Municipal Health Office Rolling Botika**.\n\nI can help you check:\n• **Medicine availability** (e.g., *"Is Losartan or Paracetamol available?"*)\n• **Rolling Botika barangay schedules & hours**\n• **How to join E-Pila or use your QR Health ID**\n\n*Note: I provide general program and health information only and cannot diagnose illnesses or prescribe medications. Please consult an MHO physician for medical advice.*`
+  }
+
+  res.json({
+    reply,
+    disclaimer:
+      'Non-Diagnostic Notice: Smile Health Assistant provides general MHO Rolling Botika information only and does not diagnose, prescribe, or replace a licensed physician.',
+    source: 'mho-grounded-assistant',
+  })
+})

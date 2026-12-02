@@ -8,14 +8,19 @@ export const isoDate = (d = new Date()) => {
 }
 
 export function medicineStatus(m: Medicine, now = new Date()): MedicineStatus {
-  if (m.stock <= 0) return 'OUT OF STOCK'
+  const avail = m.totalAvailable ?? m.stock
+  if (avail <= 0 && (m.expiredQty ?? 0) > 0) return 'EXPIRED'
+  if (avail <= 0) return 'OUT OF STOCK'
   const days = daysToExpiry(m, now)
   if (days < 0) return 'EXPIRED'
-  if (m.stock <= m.reorderLevel) return 'LOW STOCK'
-  if (days <= 30) return 'EXPIRING SOON'
+  if (avail <= m.reorderLevel) return 'LOW STOCK'
+  if (days <= 90 || (m.nearExpiryQty ?? 0) > 0) return 'EXPIRING SOON'
   return 'GOOD'
 }
 export function daysToExpiry(m: Medicine, now = new Date()) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(m.expiry)) {
+    return Math.ceil((new Date(m.expiry + 'T00:00:00Z').getTime() - now.getTime()) / 86400000)
+  }
   if (!/^\d{4}-\d{2}$/.test(m.expiry)) return Infinity
   const [y, mo] = m.expiry.split('-').map(Number)
   return Math.ceil((new Date(y, mo, 0).getTime() - now.getTime()) / 86400000)
@@ -60,9 +65,15 @@ export function toCSV(rows: Record<string, unknown>[]) {
   return [cols.join(','), ...rows.map((r) => cols.map((c) => esc(r[c])).join(','))].join('\n')
 }
 
+export function downloadCsv(filename: string, matrix: string[][]) {
+  const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
+  const text = matrix.map((row) => row.map((c) => esc(c ?? '')).join(',')).join('\n')
+  saveFile(filename, text, 'text/csv;charset=utf-8')
+}
+
 /** Save a file via the platform's downloads capability, falling back to a normal browser download. */
 export async function saveFile(filename: string, data: string, mime = 'text/plain') {
-  const dl = await getCapability<any>('downloads')
+  const dl = await getCapability<{ save?: (args: { filename: string; data: string }) => Promise<void> }>('downloads')
   if (dl?.save) {
     await dl.save({ filename, data })
     return 'saved'

@@ -7,7 +7,12 @@ import { Icon } from '../components/Icon'
 import { RowMenu, Confirm, Empty, Field, Modal, PageHead, Pager, StatCard, Toolbar, usePaged, useToast } from '../components/ui'
 import { fmtDate, isoDate } from '../lib/utils'
 
-const TYPES = ['Free Consultation', 'Rapid Blood Sugar Screening', 'Eye Check-up', 'Dental Check-up']
+const TYPES = [
+  'Free Consultation',
+  'Rapid Blood Sugar Screening',
+  'Vision & Vital Signs Screening',
+  'Blood Pressure & Vital Signs Screening',
+]
 type Draft = Omit<Consultation, 'id'>
 
 export const bpHigh = (bp?: string) => {

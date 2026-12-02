@@ -1,125 +1,193 @@
-// Sign-in for staff and residents. Credentials are kept in this browser only
-// (password stored as a salted SHA-256 hash). Staff roles come from the shared
-// staff roster (role-based access control); residents are linked to their
-// resident record.
-import type { StaffRole } from './types'
+import type { AuthoritativeRole, StaffRole } from './types'
+import { apiRequest, setMemoryAccessToken } from './api'
+import { clearSensitiveOfflineCache } from './offlineDb'
 
 export type AccountKind = 'staff' | 'resident'
-export interface Account {
-  kind: AccountKind
-  name: string
-  email: string
-  salt: string
-  hash: string
-  residentId?: string
-}
+
 export interface Session {
+  userId: number
   kind: AccountKind
   name: string
   email: string
+  authoritativeRole: AuthoritativeRole
   role: StaffRole | 'Resident'
   title?: string
+  barangay?: string
   residentId?: string
+  numericResidentId?: number | null
+  qrCodeId?: string | null
+  signedQrPayload?: string | null
+  verificationStatus?: string | null
 }
 
-const ACC = 'smilecare:accounts:v2'
-const SES = 'smilecare:session:v2'
+const SESSION_CACHE_KEY = 'smilecare:active_session_meta:v3'
 
-function read<T>(store: Storage | undefined, key: string): T | null {
-  try {
-    const v = store?.getItem(key)
-    return v ? (JSON.parse(v) as T) : null
-  } catch {
-    return null
+export function mapAuthoritativeToDisplayRole(role: AuthoritativeRole): StaffRole | 'Resident' {
+  switch (role) {
+    case 'ADMIN':
+      return 'Administrator'
+    case 'DOCTOR':
+      return 'Municipal Health Doctor'
+    case 'PHARMACIST':
+      return 'Pharmacist'
+    case 'ROLLING_BOTIKA_STAFF':
+      return 'Rolling Botika Staff'
+    case 'RESIDENT':
+    default:
+      return 'Resident'
   }
 }
-function write(store: Storage | undefined, key: string, v: unknown) {
-  try {
-    if (v === null) store?.removeItem(key)
-    else store?.setItem(key, JSON.stringify(v))
-  } catch {
-    /* storage unavailable */
+
+export function mapDisplayToAuthoritativeRole(role: StaffRole): AuthoritativeRole {
+  switch (role) {
+    case 'Administrator':
+      return 'ADMIN'
+    case 'Municipal Health Doctor':
+      return 'DOCTOR'
+    case 'Pharmacist':
+      return 'PHARMACIST'
+    case 'Rolling Botika Staff':
+      return 'ROLLING_BOTIKA_STAFF'
   }
 }
-const ls = () => (typeof localStorage !== 'undefined' ? localStorage : undefined)
-const ss = () => (typeof sessionStorage !== 'undefined' ? sessionStorage : undefined)
 
-async function hash(password: string, salt: string) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + password))
-  return Array.from(new Uint8Array(buf))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('')
+interface BackendAuthUser {
+  id: number
+  email: string
+  fullName: string
+  role: AuthoritativeRole
+  title?: string | null
+  barangay?: string | null
+  residentId?: number | null
+  qrCodeId?: string | null
+  signedQrPayload?: string | null
+  verificationStatus?: string | null
+}
+
+export function toClientSession(u: BackendAuthUser): Session {
+  return {
+    userId: u.id,
+    kind: u.role === 'RESIDENT' ? 'resident' : 'staff',
+    name: u.fullName,
+    email: u.email,
+    authoritativeRole: u.role,
+    role: mapAuthoritativeToDisplayRole(u.role),
+    title: u.title || undefined,
+    barangay: u.barangay || undefined,
+    residentId: u.residentId ? String(u.residentId) : undefined,
+    numericResidentId: u.residentId ?? null,
+    qrCodeId: u.qrCodeId ?? null,
+    signedQrPayload: u.signedQrPayload ?? null,
+    verificationStatus: u.verificationStatus ?? null,
+  }
 }
 
 export const normEmail = (e: string) => e.trim().toLowerCase()
-export const accounts = () => read<Account[]>(ls(), ACC) ?? []
-export const findAccount = (email: string) => accounts().find((a) => a.email === normEmail(email))
 
-export async function createAccount(a: { kind: AccountKind; name: string; email: string; password: string; residentId?: string }) {
-  const list = accounts()
-  const e = normEmail(a.email)
-  if (list.some((x) => x.email === e)) throw new Error('An account with this email already exists on this device. Please sign in.')
-  const salt = Math.random().toString(36).slice(2)
-  const acc: Account = { kind: a.kind, name: a.name.trim(), email: e, salt, hash: await hash(a.password, salt), residentId: a.residentId }
-  write(ls(), ACC, [...list, acc])
-  return acc
+export function saveSession(s: Session, remember = true) {
+  try {
+    const target = remember ? localStorage : sessionStorage
+    target.setItem(SESSION_CACHE_KEY, JSON.stringify(s))
+  } catch {
+    // Ignore storage error
+  }
 }
 
-/* ---------- self-service password reset ----------
-   A 6-digit code is issued for the account's email and expires after 10 minutes.
-   (No email service is connected in demo mode, so the UI shows the code on screen.) */
-const RST = 'smilecare:reset'
-export function issueResetCode(email: string): string | null {
-  const acc = findAccount(email)
-  if (!acc) return null
-  const code = String(Math.floor(100000 + Math.random() * 900000))
-  write(ss(), RST, { email: acc.email, code, exp: Date.now() + 10 * 60 * 1000 })
-  return code
-}
-export async function resetPassword(email: string, code: string, password: string) {
-  const r = read<{ email: string; code: string; exp: number }>(ss(), RST)
-  if (!r || r.email !== normEmail(email)) throw new Error('Request a new code for this email first.')
-  if (Date.now() > r.exp) throw new Error('This code has expired. Please request a new one.')
-  if (r.code !== code.trim()) throw new Error('That code is incorrect. Check the code and try again.')
-  if (password.length < 8) throw new Error('Use at least 8 characters for your new password.')
-  const list = accounts()
-  const i = list.findIndex((a) => a.email === r.email)
-  if (i < 0) throw new Error('Account not found.')
-  const salt = Math.random().toString(36).slice(2)
-  list[i] = { ...list[i], salt, hash: await hash(password, salt) }
-  write(ls(), ACC, list)
-  write(ss(), RST, null)
-}
-
-export async function checkPassword(email: string, password: string): Promise<Account> {
-  const acc = findAccount(email)
-  if (!acc || (await hash(password, acc.salt)) !== acc.hash) throw new Error('Incorrect email or password.')
-  return acc
-}
-
-export function saveSession(s: Session, remember: boolean) {
-  write(remember ? ls() : ss(), SES, s)
-}
 export function updateSession(patch: Partial<Session>) {
-  for (const st of [ls(), ss()]) {
-    const s = read<Session>(st, SES)
-    if (s) write(st, SES, { ...s, ...patch })
+  for (const st of [localStorage, sessionStorage]) {
+    try {
+      const raw = st.getItem(SESSION_CACHE_KEY)
+      if (raw) {
+        st.setItem(SESSION_CACHE_KEY, JSON.stringify({ ...(JSON.parse(raw) as Session), ...patch }))
+      }
+    } catch {
+      // Ignore
+    }
   }
-  const list = accounts()
-  const cur = currentSession()
-  const acc = cur && list.find((a) => a.email === cur.email)
-  if (acc && patch.name) {
-    acc.name = patch.name
-    write(ls(), ACC, list)
-  }
-}
-export const currentSession = () => read<Session>(ss(), SES) ?? read<Session>(ls(), SES)
-export function logout() {
-  write(ls(), SES, null)
-  write(ss(), SES, null)
 }
 
-/* ---------- role-based access ---------- */
+export function currentSession(): Session | null {
+  for (const st of [sessionStorage, localStorage]) {
+    try {
+      const raw = st.getItem(SESSION_CACHE_KEY)
+      if (raw) return JSON.parse(raw) as Session
+    } catch {
+      // Ignore
+    }
+  }
+  return null
+}
+
+export async function loginWithServer(identifier: string, password: string, remember = true): Promise<Session> {
+  const res = await apiRequest<{ user: BackendAuthUser; accessToken: string }>('/auth/login', {
+    method: 'POST',
+    body: { identifier: identifier.trim(), password },
+    skipAuthRefresh: true,
+  })
+  setMemoryAccessToken(res.accessToken)
+  const session = toClientSession(res.user)
+  saveSession(session, remember)
+  return session
+}
+
+export async function registerResidentWithServer(payload: {
+  fullName: string
+  email: string
+  password: string
+  barangay: string
+  birthdate: string
+  contactNumber: string
+  address: string
+  seniorPwdPregnant?: 'NONE' | 'SENIOR' | 'PWD' | 'PREGNANT'
+  idDocumentName: string
+  idDocumentData?: string
+  privacyConsent: true
+}): Promise<Session> {
+  const res = await apiRequest<{ user: BackendAuthUser; accessToken: string }>('/auth/register-resident', {
+    method: 'POST',
+    body: payload,
+    skipAuthRefresh: true,
+  })
+  setMemoryAccessToken(res.accessToken)
+  const session = toClientSession(res.user)
+  saveSession(session, true)
+  return session
+}
+
+export async function verifyServerSession(): Promise<Session | null> {
+  try {
+    const res = await apiRequest<{ user: BackendAuthUser }>('/auth/me')
+    const s = toClientSession(res.user)
+    saveSession(s, true)
+    return s
+  } catch (err: unknown) {
+    const code = (err as { statusCode?: number })?.statusCode
+    if (code === 401 || code === 403) {
+      localStorage.removeItem(SESSION_CACHE_KEY)
+      sessionStorage.removeItem(SESSION_CACHE_KEY)
+      setMemoryAccessToken(null)
+      return null
+    }
+    // If offline (statusCode === 0), preserve cached session for offline field van operation
+    return currentSession()
+  }
+}
+
+export async function logout(): Promise<void> {
+  try {
+    await apiRequest('/auth/logout', { method: 'POST', skipAuthRefresh: true })
+  } catch {
+    // Proceed with local PII wipe even if network is offline
+  }
+  setMemoryAccessToken(null)
+  localStorage.removeItem(SESSION_CACHE_KEY)
+  sessionStorage.removeItem(SESSION_CACHE_KEY)
+  await clearSensitiveOfflineCache()
+}
+
+/* ============================================================================
+ * STRICT 5-ROLE PERMISSION MATRIX (PILLAR 2.3)
+ * ============================================================================ */
 export type Permission =
   | 'dashboard'
   | 'residents'
@@ -132,27 +200,180 @@ export type Permission =
   | 'announcements'
   | 'analytics'
   | 'staff'
+  | 'sync-conflicts'
   | 'backup'
 
-export const ROLE_ACCESS: Record<StaffRole, Permission[]> = {
-  Administrator: ['dashboard', 'residents', 'inventory', 'services', 'dispensing', 'consultations', 'vaccinations', 'botika', 'announcements', 'analytics', 'staff', 'backup'],
-  // Manuscript UML: the Doctor uses Dashboard, Health Services & Schedule, Appointment, Health Records,
-  // Medicine Inventory (view + requirements) and Analytics & Reports — no Resident Records or Announcements.
-  'Municipal Health Doctor': ['dashboard', 'inventory', 'services', 'consultations', 'vaccinations', 'analytics'],
-  Pharmacist: ['dashboard', 'residents', 'inventory', 'dispensing', 'botika', 'analytics'],
-  'Rolling Botika Staff': ['dashboard', 'residents', 'inventory', 'dispensing', 'consultations', 'botika'],
+export const ROLE_ACCESS: Record<AuthoritativeRole, Permission[]> = {
+  RESIDENT: [],
+  ADMIN: [
+    'dashboard',
+    'residents',
+    'inventory',
+    'services',
+    'dispensing',
+    'consultations',
+    'vaccinations',
+    'botika',
+    'announcements',
+    'analytics',
+    'staff',
+    'sync-conflicts',
+    'backup',
+  ],
+  DOCTOR: [
+    'dashboard',
+    'residents',     // R (All)
+    'inventory',     // R + Adj.
+    'dispensing',    // R
+    'services',      // CRUD
+    'consultations', // CRUD
+    'vaccinations',  // CRUD
+    'botika',        // R
+    'announcements', // R
+    'analytics',     // Health Analytics
+  ],
+  PHARMACIST: [
+    'dashboard',
+    'residents',     // CR (Profile + Registration)
+    'inventory',     // CRUD
+    'dispensing',    // CRUD
+    'services',      // R
+    'botika',        // CRUD
+    'announcements', // R
+    'analytics',     // Inventory Analytics
+    // Strict matrix: Consultations = —, Vaccinations = —
+  ],
+  ROLLING_BOTIKA_STAFF: [
+    'dashboard',
+    'residents',     // CR
+    'inventory',     // R + Stock Tx
+    'dispensing',    // CRUD
+    'services',      // R
+    'consultations', // CRUD
+    'vaccinations',  // R
+    'botika',        // CRUD
+    'announcements', // R
+    // Strict matrix: Analytics = —, Staff & Roles = —
+  ],
 }
-/* Actions that write data. Page access (above) lets a role open a page; these decide what it may change there.
-   DFD 4.0 Record Health Service: medical assessments, consultations and service updates come from the Doctor
-   (and field screenings from Rolling Botika Staff) — the Municipal Health Office Staff (Administrator) only
-   receives the health-service record, so health records are view-only for the Administrator.
-   DFD 1.0 / 3.0: resident verification and announcements belong to the Municipal Health Office Staff. */
-export type Action = 'record-consultation' | 'record-vaccination' | 'verify-resident' | 'post-announcement' | 'register-walkin' | 'manage-inventory'
-export const ROLE_ACTIONS: Record<StaffRole, Action[]> = {
-  Administrator: ['verify-resident', 'post-announcement', 'register-walkin', 'manage-inventory'],
-  'Municipal Health Doctor': ['record-consultation', 'record-vaccination'],
-  Pharmacist: ['register-walkin', 'manage-inventory'],
-  'Rolling Botika Staff': ['record-consultation', 'register-walkin', 'manage-inventory'],
+
+export type Action =
+  | 'record-consultation'
+  | 'record-vaccination'
+  | 'verify-resident'
+  | 'delete-resident'
+  | 'post-announcement'
+  | 'register-walkin'
+  | 'manage-inventory'      // Masterlist CRUD
+  | 'stock-tx-inventory'    // Stock-In / Transfer
+  | 'adjust-inventory'      // Batch Adjustment
+  | 'dispense-medicine'     // FEFO Dispense
+  | 'manage-services'       // Schedule/Appointments CRUD
+  | 'manage-botika-queue'   // E-Pila Call Next / Unit Controls
+
+export const ROLE_ACTIONS: Record<AuthoritativeRole, Action[]> = {
+  RESIDENT: [],
+  ADMIN: [
+    'record-consultation',
+    'record-vaccination',
+    'verify-resident',
+    'delete-resident',
+    'post-announcement',
+    'register-walkin',
+    'manage-inventory',
+    'stock-tx-inventory',
+    'adjust-inventory',
+    'dispense-medicine',
+    'manage-services',
+    'manage-botika-queue',
+  ],
+  DOCTOR: [
+    'record-consultation',
+    'record-vaccination',
+    'adjust-inventory',
+    'manage-services',
+  ],
+  PHARMACIST: [
+    'register-walkin',
+    'manage-inventory',
+    'stock-tx-inventory',
+    'adjust-inventory',
+    'dispense-medicine',
+    'manage-botika-queue',
+  ],
+  ROLLING_BOTIKA_STAFF: [
+    'register-walkin',
+    'stock-tx-inventory',
+    'adjust-inventory',
+    'dispense-medicine',
+    'record-consultation',
+    'manage-botika-queue',
+  ],
 }
-export const canAct = (s: Session | null, a: Action) => !!s && s.kind === 'staff' && !!ROLE_ACTIONS[s.role as StaffRole]?.includes(a)
-export const can = (s: Session | null, p: Permission) => !!s && s.kind === 'staff' && ROLE_ACCESS[s.role as StaffRole]?.includes(p)
+
+export function can(s: Session | null, p: Permission): boolean {
+  if (!s || s.kind !== 'staff') return false
+  return ROLE_ACCESS[s.authoritativeRole]?.includes(p) ?? false
+}
+
+export function canAct(s: Session | null, a: Action): boolean {
+  if (!s || s.kind !== 'staff') return false
+  return ROLE_ACTIONS[s.authoritativeRole]?.includes(a) ?? false
+}
+
+/* ============================================================================
+ * WEB PUSH SUBSCRIPTION HELPERS (VAPID)
+ * ============================================================================ */
+function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/')
+  const rawData = window.atob(base64)
+  const buffer = new ArrayBuffer(rawData.length)
+  const outputArray = new Uint8Array(buffer)
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i)
+  }
+  return outputArray
+}
+
+export async function subscribeToWebPush(): Promise<boolean> {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    return false
+  }
+  const perm = await Notification.requestPermission()
+  if (perm !== 'granted') return false
+
+  const reg = await navigator.serviceWorker.ready
+  const { publicKey } = await apiRequest<{ publicKey: string }>('/notifications/vapid-public-key')
+  const existing = await reg.pushManager.getSubscription()
+  const sub =
+    existing ||
+    (await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey),
+    }))
+
+  const json = sub.toJSON()
+  if (json.endpoint && json.keys?.p256dh && json.keys?.auth) {
+    await apiRequest('/notifications/subscribe', {
+      method: 'POST',
+      body: {
+        endpoint: json.endpoint,
+        keys: { p256dh: json.keys.p256dh, auth: json.keys.auth },
+      },
+    })
+    return true
+  }
+  return false
+}
+
+export async function unsubscribeFromWebPush(): Promise<void> {
+  if (!('serviceWorker' in navigator)) return
+  const reg = await navigator.serviceWorker.ready
+  const sub = await reg.pushManager.getSubscription()
+  if (sub) {
+    const endpoint = sub.endpoint
+    await sub.unsubscribe().catch(() => undefined)
+    await apiRequest('/notifications/unsubscribe', { method: 'DELETE', body: { endpoint } }).catch(() => undefined)
+  }
+}

@@ -12,7 +12,7 @@ export function serviceOf(t: Pick<Ticket, 'service' | 'purpose'>): string {
   if (t.service) return t.service
   const p = t.purpose || ''
   if (/medicine|distribution|pickup|refill/i.test(p)) return 'Medicine pickup'
-  if (/screen|sugar|check-up|eye|dental/i.test(p)) return 'Screening'
+  if (/screen|sugar|check-up|eye|vision|vital|bp/i.test(p)) return 'Screening'
   if (/vaccin/i.test(p)) return 'Vaccination'
   return 'Consultation'
 }

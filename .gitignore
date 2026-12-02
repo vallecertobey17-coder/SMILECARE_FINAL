@@ -8,9 +8,15 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+server/node_modules
 dist
+server/dist
+server/dist-test
+dev-dist
 dist-ssr
 *.local
+.env
+server/.env
 
 # Editor directories and files
 .vscode/*

@@ -7,12 +7,15 @@ import type { Service, ServiceStatus } from '../lib/types'
 import { Badge, RowMenu, Confirm, Empty, Field, Modal, PageHead, Pager, StatCard, Toolbar, usePaged, useToast } from '../components/ui'
 import { fmtDate, fmtTime, isoDate } from '../lib/utils'
 
+import { canAct, type Session } from '../lib/auth'
+
 const STATUSES: ServiceStatus[] = ['SCHEDULED', 'ONGOING', 'COMPLETED']
 type Draft = Omit<Service, 'id'>
 const blank = (): Draft => ({ name: '', location: '', date: isoDate(), start: '08:00', end: '17:00', capacity: 50, booked: 0, status: 'SCHEDULED', category: '' })
 
-export default function Services() {
-  const { data, add, update, remove, readOnly } = useStore()
+export default function Services({ session }: { session: Session }) {
+  const { data, add, update, remove, readOnly: storeRO } = useStore()
+  const readOnly = storeRO || !canAct(session, 'manage-services')
   const toast = useToast()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')

@@ -1,17 +1,17 @@
 import { useMemo } from 'react'
-import { ChevronRight, Truck, Building2, Pill, UserCheck, Stethoscope, Droplet, Eye, Smile, Syringe, Baby, HeartPulse, type LucideIcon } from 'lucide-react'
+import { ChevronRight, Truck, Building2, Pill, UserCheck, Stethoscope, Droplet, Eye, Syringe, Baby, HeartPulse, type LucideIcon } from 'lucide-react'
+import { MhoBriefingBanner } from '../components/MhoBriefingBanner'
 
-/** Colour, icon and stream label for each health service (Services today cards). */
+/** Colour, icon and stream label for each primary health service. */
 function serviceStyle(name: string): { color: string; color2: string; icon: LucideIcon; stream: string } {
   const n = name.toLowerCase()
   if (n.includes('blood sugar')) return { color: '#3b2f9e', color2: '#6a5cf0', icon: Droplet, stream: 'Triage screening' }
-  if (n.includes('blood pressure')) return { color: '#3b2f9e', color2: '#6a5cf0', icon: HeartPulse, stream: 'Triage vital checks' }
+  if (n.includes('blood pressure') || n.includes('vital')) return { color: '#0F4C81', color2: '#0D9488', icon: HeartPulse, stream: 'Vital signs check' }
   if (n.includes('medicine') || n.includes('dispens') || n.includes('botika')) return { color: '#2e7d5b', color2: '#02a070', icon: Pill, stream: 'Pharmacy dispensary' }
-  if (n.includes('eye')) return { color: '#0b7f8c', color2: '#22b5c4', icon: Eye, stream: 'Vision screening' }
-  if (n.includes('dental')) return { color: '#b45309', color2: '#f59e0b', icon: Smile, stream: 'Dental clinic' }
-  if (n.includes('vaccin')) return { color: '#7c3aed', color2: '#a78bfa', icon: Syringe, stream: 'Immunization' }
+  if (n.includes('eye') || n.includes('vision')) return { color: '#0b7f8c', color2: '#22b5c4', icon: Eye, stream: 'Vision screening' }
+  if (n.includes('vaccin') || n.includes('immun')) return { color: '#7c3aed', color2: '#a78bfa', icon: Syringe, stream: 'Immunization' }
   if (n.includes('maternal') || n.includes('pediatric')) return { color: '#c81e2b', color2: '#ff6b6b', icon: Baby, stream: n.includes('maternal') ? 'OB-GYN & infant center' : 'Pediatrics' }
-  return { color: '#2f7be5', color2: '#5b9bf0', icon: Stethoscope, stream: 'OPD clinical stream' }
+  return { color: '#0F4C81', color2: '#5b9bf0', icon: Stethoscope, stream: 'Primary care OPD' }
 }
 import { useStore } from '../lib/store'
 import { AppointmentsBoard } from '../components/AppointmentsBoard'
@@ -44,7 +44,6 @@ export default function Dashboard({ go: rawGo, session }: { go: (r: string) => v
   const oldestPending = pending.reduce<string | null>((o, r) => (!o || r.registered < o ? r.registered : o), null)
   const oldestDays = oldestPending ? Math.max(0, Math.round((now.getTime() - new Date(oldestPending + 'T00:00:00').getTime()) / 86400000)) : 0
 
-  // Services quota board: today's/ongoing services, else the next upcoming ones
   const quotaServices = (stats.todays.length
     ? stats.todays
     : [...data.services].filter((s) => s.date >= todayIso).sort((a, b) => a.date.localeCompare(b.date))
@@ -59,26 +58,32 @@ export default function Dashboard({ go: rawGo, session }: { go: (r: string) => v
           <div className="greet-sub">{dateLabel} • Operations overview</div>
           <h1 className="greet-title">Hey, {firstName} 👋</h1>
           <p className="muted">
-            {greeting(now)}. Here's what's happening across SMILECare today.
+            {greeting(now)}. Here&apos;s what&apos;s happening across SMILECare Taytay MHO today.
           </p>
         </div>
         <span className="badge badge-blue lg">{session.role}</span>
       </div>
 
-      <div className="quick-row">
+      <MhoBriefingBanner role={session.role} />
+
+      <div className="quick-row" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {[
-          { id: 'dispensing', label: 'Dispense medicine' },
+          { id: 'dispensing', label: 'Dispense medicine', act: 'dispense-medicine' as Action },
           { id: 'consultations', label: 'Record consultation', act: 'record-consultation' as Action },
           { id: 'vaccinations', label: 'Record vaccination', act: 'record-vaccination' as Action },
           { id: 'residents', label: 'Register walk-in', act: 'register-walkin' as Action },
-          { id: 'botika', label: 'Manage E-Pila' },
+          { id: 'botika', label: 'Manage E-Pila', act: 'manage-botika-queue' as Action },
           { id: 'announcements', label: 'Post announcement', act: 'post-announcement' as Action },
-          { id: 'inventory', label: 'Load Rolling Botika', act: 'manage-inventory' as Action },
-          { id: 'analytics', label: 'Deployment planner' },
-          { id: 'consultations', label: 'View health records', view: true },
-        ].filter((a) => allowed(a.id) && (!a.act || canAct(session, a.act)) && (!a.view || !canAct(session, 'record-consultation'))).slice(0, 5).map((a) => (
-          <button key={a.label} className="chip" onClick={() => go(a.id)}>{a.label}</button>
-        ))}
+          { id: 'inventory', label: 'Batch Stock-In', act: 'stock-tx-inventory' as Action },
+          { id: 'analytics', label: 'Analytics & Reports' },
+        ]
+          .filter((a) => allowed(a.id) && (!a.act || canAct(session, a.act)))
+          .slice(0, 5)
+          .map((a) => (
+            <button key={a.label} className="chip" onClick={() => go(a.id)}>
+              {a.label}
+            </button>
+          ))}
       </div>
 
       <div className="stats">

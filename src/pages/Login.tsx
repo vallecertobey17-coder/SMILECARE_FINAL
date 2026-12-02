@@ -1,16 +1,13 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowLeft, Eye, EyeOff, ShieldCheck, Upload, UserRound, Stethoscope } from 'lucide-react'
-import { checkPassword, createAccount, findAccount, issueResetCode, normEmail, resetPassword, saveSession, type AccountKind, type Session } from '../lib/auth'
-import { useStore } from '../lib/store'
+import { ArrowLeft, Eye, EyeOff, ShieldCheck, Upload } from 'lucide-react'
+import { apiRequest } from '../lib/api'
+import { loginWithServer, registerResidentWithServer, type Session } from '../lib/auth'
 import { Logo } from '../components/Layout'
-import { BARANGAYS, isoDate } from '../lib/utils'
-import { DEMO_PASSWORD } from '../lib/seed'
-import { PROJECT, MUNICIPALITY } from '../config'
-import type { StaffRole } from '../lib/types'
+import { BARANGAYS } from '../lib/utils'
+import { MUNICIPALITY, NON_DIAGNOSTIC_DISCLAIMER, PROJECT } from '../config'
 
 type Mode = 'login' | 'register' | 'forgot'
 
-/** Downscale an uploaded ID photo so it fits in a database record. */
 async function compressImage(file: File): Promise<string | undefined> {
   if (!file.type.startsWith('image/')) return undefined
   const url = URL.createObjectURL(file)
@@ -26,7 +23,7 @@ async function compressImage(file: File): Promise<string | undefined> {
     c.width = Math.round(img.width * scale)
     c.height = Math.round(img.height * scale)
     c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
-    return c.toDataURL('image/jpeg', 0.7)
+    return c.toDataURL('image/jpeg', 0.72)
   } catch {
     return undefined
   } finally {
@@ -34,256 +31,284 @@ async function compressImage(file: File): Promise<string | undefined> {
   }
 }
 
-const DEMOS: { label: string; email: string; kind: AccountKind; name: string }[] = [
-  { label: 'Resident', email: 'aj@smilecare.demo', kind: 'resident', name: 'AJ F. Alanzalon' },
-  { label: 'Administrator', email: 'admin@smilecare.demo', kind: 'staff', name: 'Juan Santos' },
-  { label: 'Doctor', email: 'doctor@smilecare.demo', kind: 'staff', name: 'Dr. Barbara Pegg' },
-  { label: 'Pharmacist', email: 'pharmacist@smilecare.demo', kind: 'staff', name: 'Ana Reyes, RPh' },
-  { label: 'Rolling Botika Staff', email: 'botika@smilecare.demo', kind: 'staff', name: 'Mark Villanueva' },
-]
-
-export default function Login({ onLogin, onBack, initialKind = 'resident' }: { onLogin: (s: Session) => void; onBack: () => void; initialKind?: AccountKind }) {
-  const { data, add, log, setActor, loaded } = useStore()
-  const [kind, setKind] = useState<AccountKind>(initialKind)
-  const [mode, setMode] = useState<Mode>('login')
-  const [f, setF] = useState({ name: '', email: '', password: '', confirm: '', barangay: BARANGAYS[0], birthdate: '', contact: '', address: '' })
+export default function Login({
+  onLogin,
+  onBack,
+  initialMode = 'login',
+}: {
+  onLogin: (s: Session) => void
+  onBack: () => void
+  initialMode?: Mode
+}) {
+  const [mode, setMode] = useState<Mode>(initialMode)
+  const [f, setF] = useState({
+    identifier: '',
+    name: '',
+    email: '',
+    password: '',
+    confirm: '',
+    barangay: BARANGAYS[0],
+    birthdate: '',
+    contact: '',
+    address: '',
+    priority: 'NONE' as 'NONE' | 'SENIOR' | 'PWD' | 'PREGNANT',
+  })
   const [doc, setDoc] = useState<{ name: string; data?: string } | null>(null)
   const [remember, setRemember] = useState(true)
-  const [show, setShow] = useState(false)
+  const [showPw, setShowPw] = useState(false)
   const [agree, setAgree] = useState(false)
   const [err, setErr] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
-  const set = (k: keyof typeof f, v: string) => setF((p) => ({ ...p, [k]: v }))
 
   const [resetStep, setResetStep] = useState<'email' | 'code'>('email')
   const [resetCode, setResetCode] = useState('')
-  const [demoCode, setDemoCode] = useState('')
-  async function forgotSubmit(e: FormEvent) {
-    e.preventDefault()
-    setErr('')
-    try {
-      if (resetStep === 'email') {
-        if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) return setErr('Enter a valid email address.')
-        const d = DEMOS.find((x) => x.email === normEmail(f.email))
-        if (d && !findAccount(d.email)) {
-          const resident = d.kind === 'resident' ? data.residents.find((r) => normEmail(r.email ?? '') === d.email) : undefined
-          await createAccount({ kind: d.kind, name: d.name, email: d.email, password: DEMO_PASSWORD, residentId: resident?.id })
-        }
-        const code = issueResetCode(f.email)
-        if (!code) return setErr('No SMILECare account uses this email. Check the spelling or create an account.')
-        setDemoCode(code)
-        setResetCode('')
-        set('password', '')
-        set('confirm', '')
-        setResetStep('code')
-      } else {
-        if (f.password !== f.confirm) return setErr('The two passwords do not match.')
-        await resetPassword(f.email, resetCode, f.password)
-        setResetStep('email')
-        setDemoCode('')
-        switchTo('login')
-        setNotice('Your password has been reset. Sign in with your new password.')
-      }
-    } catch (ex: any) {
-      setErr(ex.message)
-    }
-  }
+  const [devCodeHint, setDevCodeHint] = useState('')
 
-  const switchTo = (m: Mode) => {
+  const set = (k: keyof typeof f, v: string) => setF((p) => ({ ...p, [k]: v }))
+
+  const switchTo = (nextMode: Mode) => {
+    setMode(nextMode)
     setResetStep('email')
-    setMode(m)
+    setDevCodeHint('')
     setErr('')
+    setNotice('')
     set('password', '')
     set('confirm', '')
   }
 
-  /** Build the session from the shared records (staff roster / resident record). */
-  async function finish(email: string, accKind: AccountKind, name: string, residentId?: string): Promise<Session> {
-    const e = normEmail(email)
-    if (accKind === 'staff') {
-      let member = data.staff.find((s) => normEmail(s.email) === e)
-      if (!member && data.staff.length === 0) {
-        // First staff account in a new workspace becomes the Administrator.
-        await add('staff', { name, email: e, role: 'Administrator', active: true, title: 'System Administrator' })
-        member = { id: '', name, email: e, role: 'Administrator', active: true }
-      }
-      if (!member) throw new Error("This email isn't on the SMILECare staff roster. Ask your Administrator to add you under Staff & Roles.")
-      if (!member.active) throw new Error('Your staff access has been deactivated. Please contact your Administrator.')
-      return { kind: 'staff', name: member.name, email: e, role: member.role as StaffRole, title: member.title }
-    }
-    const r = data.residents.find((x) => x.id === residentId) ?? data.residents.find((x) => normEmail(x.email ?? '') === e)
-    if (!r) throw new Error('No resident record is linked to this account. Please register again or visit the Municipal Health Office.')
-    return { kind: 'resident', name: r.name, email: e, role: 'Resident', residentId: r.id }
-  }
-
-  function done(s: Session) {
-    saveSession(s, remember)
-    setActor({ name: s.name, role: s.role })
-    log('login', 'session', `${s.name} signed in (${s.role})`)
-    onLogin(s)
-  }
-
-  async function submit(ev: FormEvent) {
-    ev.preventDefault()
+  async function handleForgotSubmit(e: FormEvent) {
+    e.preventDefault()
     setErr('')
-    if (!loaded) return setErr('Still connecting to SMILECare. Please try again in a moment.')
-    if (!/^\S+@\S+\.\S+$/.test(f.email)) return setErr('Please enter a valid email address.')
     setBusy(true)
     try {
-      if (mode === 'login') {
-        const acc = await checkPassword(f.email, f.password)
-        return done(await finish(acc.email, acc.kind, acc.name, acc.residentId))
-      }
-      // register
-      if (!f.name.trim()) throw new Error('Please enter your full name.')
-      if (f.password.length < 8) throw new Error('Password must be at least 8 characters.')
-      if (f.password !== f.confirm) throw new Error('Passwords do not match.')
-      if (findAccount(f.email)) throw new Error('An account with this email already exists on this device. Please sign in.')
-      if (kind === 'staff') {
-        const s = await finish(f.email, 'staff', f.name.trim())
-        await createAccount({ kind: 'staff', name: s.name, email: f.email, password: f.password })
-        return done(s)
-      }
-      if (!f.birthdate) throw new Error('Please enter your date of birth.')
-      if (!doc) throw new Error('Please upload a valid ID or barangay certificate for verification.')
-      if (!agree) throw new Error('Please agree to the data privacy notice to continue.')
-      const e = normEmail(f.email)
-      let resident = data.residents.find((r) => normEmail(r.email ?? '') === e)
-      if (!resident) {
-        const year = new Date().getFullYear()
-        const nums = data.residents.map((r) => parseInt(r.healthId.split('-').pop() || '0', 10)).filter((n) => !isNaN(n))
-        const healthId = `SC-TAY-${year}-${String((nums.length ? Math.max(...nums) : 18000) + 1).padStart(6, '0')}`
-        setActor({ name: f.name.trim(), role: 'Resident' })
-        const id = await add('residents', {
-          name: f.name.trim(),
-          healthId,
-          barangay: f.barangay,
-          status: 'PENDING',
-          registered: isoDate(),
-          birthdate: f.birthdate,
-          contact: f.contact.trim(),
-          address: f.address.trim(),
-          email: e,
-          idDocument: doc.name,
-          idDocumentData: doc.data,
+      if (resetStep === 'email') {
+        if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) {
+          throw new Error('Please enter a valid registered email address.')
+        }
+        const resp = await apiRequest<{ ok: boolean; message: string; devVerificationCode?: string }>('/auth/forgot-password', {
+          method: 'POST',
+          body: { email: f.email.trim() },
+          skipAuthRefresh: true,
         })
-        resident = { id, name: f.name.trim(), healthId, barangay: f.barangay, status: 'PENDING', registered: isoDate() }
+        if (resp.devVerificationCode) setDevCodeHint(resp.devVerificationCode)
+        setResetCode('')
+        setResetStep('code')
+      } else {
+        if (resetCode.length !== 6) throw new Error('Enter the 6-digit verification code.')
+        if (f.password.length < 8) throw new Error('New password must be at least 8 characters.')
+        if (f.password !== f.confirm) throw new Error('Passwords do not match.')
+        await apiRequest('/auth/reset-password', {
+          method: 'POST',
+          body: { email: f.email.trim(), code: resetCode, newPassword: f.password },
+          skipAuthRefresh: true,
+        })
+        switchTo('login')
+        set('identifier', f.email.trim())
+        setNotice('Your password has been updated. Sign in with your new password.')
       }
-      await createAccount({ kind: 'resident', name: resident.name, email: e, password: f.password, residentId: resident.id })
-      done({ kind: 'resident', name: resident.name, email: e, role: 'Resident', residentId: resident.id })
-    } catch (ex: any) {
-      setErr(ex.message)
+    } catch (ex: unknown) {
+      setErr(ex instanceof Error ? ex.message : 'Unable to process password reset.')
     } finally {
       setBusy(false)
     }
   }
 
-  async function demo(d: (typeof DEMOS)[number]) {
+  async function handleMainSubmit(ev: FormEvent) {
+    ev.preventDefault()
     setErr('')
-    if (!loaded) return setErr('Still connecting to SMILECare. Please try again in a moment.')
+    setBusy(true)
     try {
-      const resident = d.kind === 'resident' ? data.residents.find((r) => normEmail(r.email ?? '') === d.email) : undefined
-      if (d.kind === 'resident' && !resident) throw new Error('The demo resident record is missing from the database.')
-      if (!findAccount(d.email)) await createAccount({ kind: d.kind, name: d.name, email: d.email, password: DEMO_PASSWORD, residentId: resident?.id })
-      const acc = await checkPassword(d.email, DEMO_PASSWORD).catch(async () => { const c = issueResetCode(d.email); if (c) await resetPassword(d.email, c, DEMO_PASSWORD); return checkPassword(d.email, DEMO_PASSWORD) })
-      done(await finish(acc.email, acc.kind, acc.name, acc.residentId ?? resident?.id))
-    } catch (ex: any) {
-      setErr(ex.message)
+      if (mode === 'login') {
+        if (!f.identifier.trim()) throw new Error('Please enter your email address or username.')
+        if (!f.password) throw new Error('Please enter your password.')
+        const session = await loginWithServer(f.identifier.trim(), f.password, remember)
+        onLogin(session)
+        return
+      }
+
+      // Strictly Resident Registration Only (MHO Staff accounts can ONLY be provisioned by an Administrator)
+      if (!f.name.trim()) throw new Error('Please enter your full legal name.')
+      if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) throw new Error('Please enter a valid email address.')
+      if (!f.birthdate) throw new Error('Please enter your date of birth.')
+      if (!f.contact.trim()) throw new Error('Please enter your mobile number.')
+      if (!f.address.trim()) throw new Error('Please enter your Taytay residential address.')
+      if (!doc) throw new Error('Please upload one valid government ID or barangay certificate.')
+      if (f.password.length < 8) throw new Error('Password must be at least 8 characters.')
+      if (f.password !== f.confirm) throw new Error('Passwords do not match.')
+      if (!agree) throw new Error('Please accept the RA 10173 Data Privacy consent notice to register.')
+
+      const session = await registerResidentWithServer({
+        fullName: f.name.trim(),
+        email: f.email.trim(),
+        password: f.password,
+        barangay: f.barangay,
+        birthdate: f.birthdate,
+        contactNumber: f.contact.trim(),
+        address: f.address.trim(),
+        seniorPwdPregnant: f.priority,
+        idDocumentName: doc.name,
+        idDocumentData: doc.data,
+        privacyConsent: true,
+      })
+      onLogin(session)
+    } catch (ex: unknown) {
+      setErr(ex instanceof Error ? ex.message : 'Authentication failed.')
+    } finally {
+      setBusy(false)
     }
   }
 
-  const isRes = kind === 'resident'
-  const heading = mode === 'login' ? 'Welcome Back!' : mode === 'register' ? (isRes ? 'Create your resident account' : 'Create your staff account') : 'Forgot your password?'
-  const sub =
+  const heading =
     mode === 'login'
-      ? 'Please enter your details to continue.'
+      ? 'Sign in to SMILECare'
       : mode === 'register'
-        ? isRes
-          ? `Register and verify that you're a resident of ${MUNICIPALITY} to access SMILECare services.`
-          : 'Your email must be on the staff roster. Your role is assigned by the Administrator.'
-        : resetStep === 'code' ? `Enter the 6-digit code sent to ${f.email} and choose a new password.` : 'Enter your account email and we will send you a code to reset your password.'
+        ? 'Register as Taytay Resident'
+        : 'Reset your password'
+
+  const subtitle =
+    mode === 'login'
+      ? 'Unified portal — your authorized workspace is detected automatically upon sign-in.'
+      : mode === 'register'
+        ? `Create your resident health profile for ${MUNICIPALITY}, Rizal. (MHO staff accounts are provisioned exclusively by the Administrator.)`
+        : resetStep === 'code'
+          ? `Enter the 6-digit verification code for ${f.email} and choose a new password.`
+          : 'Enter your registered email address to receive a 6-digit verification code.'
 
   return (
     <div className="auth-page">
-      <button className="back-link" onClick={onBack}>
+      <button type="button" className="back-link" onClick={onBack}>
         <ArrowLeft size={18} /> Back to Homepage
       </button>
+
       <div className="auth-card">
-        <section className="auth-hero">
+        <section
+          className="auth-hero"
+          style={{
+            backgroundImage:
+              'linear-gradient(160deg, rgba(11, 53, 92, 0.92) 0%, rgba(15, 76, 129, 0.88) 65%, rgba(13, 148, 136, 0.85) 100%), url(/images/community-consultation.webp)',
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+          }}
+        >
           <Logo light />
           <div className="auth-hero-copy">
-            <h2>Your health journey starts here.</h2>
-            <p>Connect with {MUNICIPALITY}'s health services wherever you are.</p>
+            <h2>Serbisyong May Ngiti!</h2>
+            <p>
+              Official Rolling Botika Mobile Health &amp; Pharmacy Information System of the {PROJECT.operator}.
+            </p>
           </div>
           <blockquote>
-            <p>“Hindi na kailangang pumila nang matagal. Malaking tulong sa aming seniors.”</p>
-            <cite>— Aling Lorna, Brgy. Dolores</cite>
+            <p>&ldquo;Hindi na kailangang pumila nang matagal. Malaking tulong sa aming seniors at pamilya sa Taytay.&rdquo;</p>
+            <cite>— Aling Maria, Brgy. Dolores</cite>
           </blockquote>
         </section>
 
         <section className="auth-form">
-          <div className="seg" role="tablist" aria-label="Account type">
-            <button role="tab" aria-selected={isRes} className={isRes ? 'on' : ''} onClick={() => { setKind('resident'); setErr('') }}>
-              <UserRound size={18} /> Resident
-            </button>
-            <button role="tab" aria-selected={!isRes} className={!isRes ? 'on' : ''} onClick={() => { setKind('staff'); setErr('') }}>
-              <Stethoscope size={18} /> Health Personnel
-            </button>
-          </div>
           <h1>{heading}</h1>
-          <p className="muted">{sub}</p>
+          <p className="muted">{subtitle}</p>
 
           {mode === 'forgot' ? (
-            <form className="stack" onSubmit={forgotSubmit} noValidate>
+            <form className="stack" onSubmit={handleForgotSubmit} noValidate>
               {resetStep === 'email' ? (
                 <label className="input-field">
-                  <span>Email address</span>
-                  <input type="email" value={f.email} onChange={(e) => set('email', e.target.value)} placeholder="you@example.com" autoComplete="email" />
+                  <span>Registered email address</span>
+                  <input
+                    type="email"
+                    value={f.email}
+                    onChange={(e) => set('email', e.target.value)}
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                  />
                 </label>
               ) : (
                 <>
-                  {demoCode && (
+                  {devCodeHint && (
                     <div className="alert alert-ok" role="status">
-                      Demo mode: no email service is connected, so your code is shown here: <b className="reset-code">{demoCode}</b>
+                      Verification code issued: <b className="mono">{devCodeHint}</b>
                     </div>
                   )}
                   <label className="input-field">
-                    <span>6-digit code</span>
-                    <input inputMode="numeric" maxLength={6} value={resetCode} onChange={(e) => setResetCode(e.target.value.replace(/\D/g, ''))} placeholder="000000" autoComplete="one-time-code" />
+                    <span>6-digit verification code</span>
+                    <input
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={resetCode}
+                      onChange={(e) => setResetCode(e.target.value.replace(/\D/g, ''))}
+                      placeholder="000000"
+                      autoComplete="one-time-code"
+                    />
                   </label>
                   <label className="input-field">
                     <span>New password</span>
-                    <input type="password" value={f.password} onChange={(e) => set('password', e.target.value)} placeholder="At least 8 characters" autoComplete="new-password" />
+                    <input
+                      type="password"
+                      value={f.password}
+                      onChange={(e) => set('password', e.target.value)}
+                      placeholder="At least 8 characters"
+                      autoComplete="new-password"
+                    />
                   </label>
                   <label className="input-field">
                     <span>Confirm new password</span>
-                    <input type="password" value={f.confirm} onChange={(e) => set('confirm', e.target.value)} placeholder="Re-enter your new password" autoComplete="new-password" />
+                    <input
+                      type="password"
+                      value={f.confirm}
+                      onChange={(e) => set('confirm', e.target.value)}
+                      placeholder="Re-enter new password"
+                      autoComplete="new-password"
+                    />
                   </label>
                 </>
               )}
-              {err && <div className="alert alert-err" role="alert">{err}</div>}
-              <button className="btn btn-primary btn-block" type="submit">{resetStep === 'email' ? 'Send reset code' : 'Reset password'}</button>
-              {resetStep === 'code' && <button type="button" className="link" onClick={() => { setResetStep('email'); setErr('') }}>Use a different email or resend the code</button>}
-              <button type="button" className="btn btn-ghost btn-block" onClick={() => switchTo('login')}>
-                Back to sign in
+
+              {err && (
+                <div className="alert alert-err" role="alert">
+                  {err}
+                </div>
+              )}
+
+              <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
+                {resetStep === 'email' ? 'Send Verification Code' : 'Update Password'}
               </button>
-              <p className="muted small">Can't access your email? Contact IT Support at {PROJECT.supportEmail} or {PROJECT.supportPhone}.</p>
+              <button type="button" className="btn btn-ghost btn-block" onClick={() => switchTo('login')}>
+                Back to Sign In
+              </button>
             </form>
           ) : (
-            <form onSubmit={submit} noValidate>
-              {mode === 'register' && (
+            <form onSubmit={handleMainSubmit} noValidate>
+              {mode === 'login' ? (
                 <label className="input-field">
-                  <span>Full name</span>
-                  <input value={f.name} onChange={(e) => set('name', e.target.value)} placeholder="Juan F. Dela Cruz" autoComplete="name" />
+                  <span>Email address or username</span>
+                  <input
+                    id="login-identifier"
+                    value={f.identifier}
+                    onChange={(e) => set('identifier', e.target.value)}
+                    placeholder="name@example.com or username"
+                    autoComplete="username"
+                  />
                 </label>
-              )}
-              <label className="input-field">
-                <span>Email address</span>
-                <input type="email" value={f.email} onChange={(e) => set('email', e.target.value)} placeholder="you@example.com" autoComplete="email" />
-              </label>
-              {mode === 'register' && isRes && (
+              ) : (
                 <>
+                  <label className="input-field">
+                    <span>Full legal name</span>
+                    <input
+                      value={f.name}
+                      onChange={(e) => set('name', e.target.value)}
+                      placeholder="Juan F. Dela Cruz"
+                      autoComplete="name"
+                    />
+                  </label>
+                  <label className="input-field">
+                    <span>Email address</span>
+                    <input
+                      type="email"
+                      value={f.email}
+                      onChange={(e) => set('email', e.target.value)}
+                      placeholder="you@example.com"
+                      autoComplete="email"
+                    />
+                  </label>
                   <div className="grid-2">
                     <label className="input-field">
                       <span>Barangay</span>
@@ -301,18 +326,36 @@ export default function Login({ onLogin, onBack, initialKind = 'resident' }: { o
                   <div className="grid-2">
                     <label className="input-field">
                       <span>Mobile number</span>
-                      <input value={f.contact} onChange={(e) => set('contact', e.target.value)} placeholder="09__ ___ ____" autoComplete="tel" />
+                      <input
+                        value={f.contact}
+                        onChange={(e) => set('contact', e.target.value)}
+                        placeholder="0917 123 4567"
+                        autoComplete="tel"
+                      />
                     </label>
                     <label className="input-field">
-                      <span>Address</span>
-                      <input value={f.address} onChange={(e) => set('address', e.target.value)} placeholder="House no., street, purok" />
+                      <span>Priority Sector (Optional)</span>
+                      <select value={f.priority} onChange={(e) => set('priority', e.target.value)}>
+                        <option value="NONE">Regular Resident</option>
+                        <option value="SENIOR">Senior Citizen (RA 9994)</option>
+                        <option value="PWD">Person with Disability (RA 10754)</option>
+                        <option value="PREGNANT">Pregnant / Maternal</option>
+                      </select>
                     </label>
                   </div>
+                  <label className="input-field">
+                    <span>Complete Taytay Address</span>
+                    <input
+                      value={f.address}
+                      onChange={(e) => set('address', e.target.value)}
+                      placeholder="House/Blk/Lot, Street, Purok"
+                    />
+                  </label>
                   <label className="upload">
                     <Upload size={20} />
                     <span>
-                      <b>{doc ? doc.name : 'Upload a valid ID or barangay certificate'}</b>
-                      <small>{doc ? 'Tap to replace' : 'Photo or PDF • reviewed by the Municipal Health Office'}</small>
+                      <b>{doc ? doc.name : 'Upload valid government ID or barangay certificate'}</b>
+                      <small>{doc ? 'Tap to replace file' : 'Reviewed by Taytay Municipal Health Office'}</small>
                     </span>
                     <input
                       type="file"
@@ -325,73 +368,99 @@ export default function Login({ onLogin, onBack, initialKind = 'resident' }: { o
                   </label>
                 </>
               )}
+
               <label className="input-field">
                 <span>Password</span>
                 <div className="pw">
-                  <input type={show ? 'text' : 'password'} value={f.password} onChange={(e) => set('password', e.target.value)} placeholder="••••••••" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
-                  <button type="button" className="icon-btn sm" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'}>
-                    {show ? <EyeOff size={18} /> : <Eye size={18} />}
+                  <input
+                    id="login-password"
+                    type={showPw ? 'text' : 'password'}
+                    value={f.password}
+                    onChange={(e) => set('password', e.target.value)}
+                    placeholder="••••••••"
+                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  />
+                  <button
+                    type="button"
+                    className="icon-btn sm"
+                    onClick={() => setShowPw((v) => !v)}
+                    aria-label={showPw ? 'Hide password' : 'Show password'}
+                  >
+                    {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
               </label>
+
               {mode === 'register' && (
-                <label className="input-field">
-                  <span>Confirm password</span>
-                  <input type={show ? 'text' : 'password'} value={f.confirm} onChange={(e) => set('confirm', e.target.value)} placeholder="••••••••" autoComplete="new-password" />
-                </label>
+                <>
+                  <label className="input-field">
+                    <span>Confirm password</span>
+                    <input
+                      type={showPw ? 'text' : 'password'}
+                      value={f.confirm}
+                      onChange={(e) => set('confirm', e.target.value)}
+                      placeholder="••••••••"
+                      autoComplete="new-password"
+                    />
+                  </label>
+                  <label className="check">
+                    <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I consent to the
+                    processing of my personal and health data by the Municipality of {MUNICIPALITY}, Rizal in accordance with{' '}
+                    <b>RA 10173 (Data Privacy Act of 2012)</b> and <b>RA 11223 (Universal Health Care Act)</b>.
+                  </label>
+                </>
               )}
-              {mode === 'register' && isRes && (
-                <label className="check">
-                  <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I agree that the Municipality of {MUNICIPALITY} may process my information under the Data Privacy Act of 2012.
-                </label>
-              )}
+
               {mode === 'login' && (
                 <div className="auth-row">
                   <label className="check">
-                    <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Remember me
+                    <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Keep me signed in
                   </label>
                   <button type="button" className="link" onClick={() => switchTo('forgot')}>
                     Forgot Password?
                   </button>
                 </div>
               )}
-              {notice && mode === 'login' && <div className="alert alert-ok" role="status">{notice}</div>}
-              {err && <div className="alert alert-err">{err}</div>}
-              <button className="btn btn-primary btn-block" disabled={busy}>
+
+              {notice && mode === 'login' && (
+                <div className="alert alert-ok" role="status">
+                  {notice}
+                </div>
+              )}
+              {err && (
+                <div className="alert alert-err" role="alert">
+                  {err}
+                </div>
+              )}
+
+              <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
                 <ShieldCheck size={18} />
-                {mode === 'login' ? 'Sign in securely' : isRes ? 'Submit for verification' : 'Create staff account'}
+                {busy ? 'Authenticating…' : mode === 'login' ? 'Sign In Securely' : 'Submit Resident Registration'}
               </button>
             </form>
           )}
+
           <p className="auth-switch">
             {mode === 'login' ? (
               <>
-                New to SMILECare?{' '}
-                <button className="link" onClick={() => switchTo('register')}>
-                  Create an account
+                Taytay resident without an account?{' '}
+                <button type="button" className="link" onClick={() => switchTo('register')}>
+                  Register as Resident
                 </button>
               </>
             ) : (
               <>
                 Already have an account?{' '}
-                <button className="link" onClick={() => switchTo('login')}>
+                <button type="button" className="link" onClick={() => switchTo('login')}>
                   Sign in
                 </button>
               </>
             )}
           </p>
-          {mode === 'login' && (
-            <div className="demo-box">
-              <span className="muted small">Demo accounts for presentations</span>
-              <div className="demo-chips">
-                {DEMOS.map((d) => (
-                  <button key={d.email} className="chip" onClick={() => demo(d)}>
-                    {d.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+
+          <p className="muted small" style={{ marginTop: 14, fontSize: 11.5, lineHeight: 1.4 }}>
+            {NON_DIAGNOSTIC_DISCLAIMER}
+          </p>
         </section>
       </div>
     </div>

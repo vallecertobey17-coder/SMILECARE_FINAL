@@ -1,18 +1,22 @@
 import { isValidElement, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
-import { Icon, BellIcon, type IconName } from './Icon'
+import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { Icon, type IconName } from './Icon'
 import { useStore } from '../lib/store'
 import { initials } from '../lib/utils'
 import { Modal } from './ui'
-import { PROJECT } from '../config'
-import { Menu } from 'lucide-react'
-import { BrandLogo } from './BrandMark'
+import { NON_DIAGNOSTIC_DISCLAIMER, PROJECT } from '../config'
+import { BrandLogo, BrandMark } from './BrandMark'
+import { NotificationCenter } from './NotificationCenter'
+import { InstallPwaBanner, NetworkSyncPill, SwUpdateBanner } from './PwaBanners'
 
 export interface NavItem {
   id: string
   label: string
   icon: IconName | ReactElement
-  short?: string // label used in the mobile tab bar
+  short?: string
+  badge?: number
 }
+
 export interface Notice {
   key: string
   icon: ReactNode
@@ -24,8 +28,9 @@ export interface Notice {
 
 const renderIcon = (icon: NavItem['icon']) => (isValidElement(icon) ? icon : <Icon name={icon as IconName} />)
 
-export function Logo({ light }: { light?: boolean }) {
-  return <BrandLogo size={light ? 56 : 46} light={light} />
+export function Logo({ light, compact }: { light?: boolean; compact?: boolean }) {
+  if (compact) return <BrandMark size={42} light={light} />
+  return <BrandLogo size={light ? 56 : 44} light={light} />
 }
 
 export function Layout({
@@ -36,11 +41,10 @@ export function Layout({
   nav,
   bottom,
   footerNav,
-  notices,
-  onNoticesOpen,
   onLogout,
   onProfile,
   helpRoute,
+  showDisclaimer,
   children,
 }: {
   route: string
@@ -50,74 +54,91 @@ export function Layout({
   nav: NavItem[]
   bottom: NavItem[]
   footerNav?: NavItem[]
-  notices: Notice[]
+  notices?: Notice[]
   onNoticesOpen?: () => void
   onLogout: () => void
   onProfile: () => void
   helpRoute?: string
+  showDisclaimer?: boolean
   children: ReactNode
 }) {
-  const { backend, stale, error, online, pending } = useStore()
-  const [bellOpen, setBellOpen] = useState(false)
+  const { online, pending } = useStore()
   const [moreOpen, setMoreOpen] = useState(false)
   const [help, setHelp] = useState(false)
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('smilecare:sidebar_collapsed') === '1')
   const bnRef = useRef<HTMLDivElement>(null)
-  // keep the active item visible in the horizontally scrolling mobile bar
+
   useEffect(() => {
     const box = bnRef.current
     const el = box?.querySelector<HTMLElement>('.bn-item.active')
     if (box && el) box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.clientWidth) / 2, behavior: 'smooth' })
   }, [route])
-  const unread = notices.filter((n) => n.unread !== false).length
+
+  const toggleSidebar = () => {
+    setCollapsed((prev) => {
+      const next = !prev
+      localStorage.setItem('smilecare:sidebar_collapsed', next ? '1' : '0')
+      return next
+    })
+  }
 
   const navTo = (id: string) => {
     go(id)
     setMoreOpen(false)
   }
 
-  const statusText = !online
-    ? `Offline • ${pending ? `${pending} change${pending > 1 ? 's' : ''} will sync` : 'Changes will sync later'}`
-    : pending
-      ? `Syncing ${pending} offline change${pending > 1 ? 's' : ''}…`
-      : backend === 'connecting'
-        ? 'Connecting…'
-        : backend === 'local'
-          ? 'Demo mode • Saved in this browser'
-          : error
-            ? 'Sync error • Changes may not save'
-            : stale
-              ? 'Reconnecting • Data may be out of date'
-              : 'Online • Synced just now'
-  const statusTone = !online || pending ? 'warn' : backend === 'shared' && !error && !stale ? 'ok' : backend === 'connecting' || stale ? 'warn' : 'off'
-
-  const item = ({ id, label, icon }: NavItem) => (
-    <button key={id} className={`nav-item ${route === id ? 'active' : ''}`} onClick={() => navTo(id)} aria-current={route === id ? 'page' : undefined}>
+  const item = ({ id, label, icon, badge }: NavItem) => (
+    <button
+      key={id}
+      title={collapsed ? label : undefined}
+      className={`nav-item ${route === id ? 'active' : ''}`}
+      onClick={() => navTo(id)}
+      aria-current={route === id ? 'page' : undefined}
+    >
       <span className="nav-ic">{renderIcon(icon)}</span>
-      <span>{label}</span>
+      <span>
+        {label}
+        {badge && badge > 0 ? (
+          <span className="status-pill crit" style={{ marginLeft: 8, padding: '1px 6px', fontSize: 10 }}>
+            {badge}
+          </span>
+        ) : null}
+      </span>
     </button>
   )
 
   return (
-    <div className="shell">
+    <div className={`shell ${collapsed ? 'sidebar-collapsed' : ''}`}>
       <aside className="sidebar">
         <div className="sidebar-top">
-          <Logo />
+          <Logo compact={collapsed} />
+          <button
+            type="button"
+            className="sidebar-collapse-btn hide-phone"
+            onClick={toggleSidebar}
+            aria-label={collapsed ? 'Expand sidebar navigation' : 'Collapse sidebar navigation'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          </button>
         </div>
+
         <nav className="nav">
           {nav.map(item)}
           {footerNav?.map(item)}
         </nav>
+
         <div className="nav-bottom">
-          <button className="nav-help" onClick={() => (helpRoute ? navTo(helpRoute) : setHelp(true))}>
+          <button className="nav-help" title={collapsed ? 'Need help?' : undefined} onClick={() => (helpRoute ? navTo(helpRoute) : setHelp(true))}>
             <span className="nav-ic">
               <Icon name="help" />
             </span>
             <span>
               <b>Need help?</b>
-              <small>Contact IT Support</small>
+              <small>Contact MHO IT</small>
             </span>
           </button>
-          <button className="nav-item signout" onClick={onLogout}>
+          <button className="nav-item signout" title={collapsed ? 'Sign out' : undefined} onClick={onLogout}>
             <span className="nav-ic">
               <Icon name="logout" />
             </span>
@@ -127,53 +148,19 @@ export function Layout({
       </aside>
 
       <div className="main">
+        <SwUpdateBanner />
+        <InstallPwaBanner />
+
         <header className="header">
           <span className="only-mobile header-logo">
             <Logo />
           </span>
-          <div className={`sync sync-${statusTone}`}>
-            <span className="dot" />
-            {statusText}
-          </div>
+
+          <NetworkSyncPill />
+
           <div className="header-right">
-            <div className="bell-wrap">
-              <button
-                className="icon-btn bell"
-                onClick={() => {
-                  setBellOpen((v) => !v)
-                  onNoticesOpen?.()
-                }}
-                aria-label={`Notifications (${unread} unread)`}
-              >
-                <BellIcon />
-                {unread > 0 && <span className="bell-count">{unread}</span>}
-              </button>
-              {bellOpen && (
-                <>
-                  <div className="click-away" onClick={() => setBellOpen(false)} />
-                  <div className="dropdown">
-                    <div className="dropdown-head">Notifications</div>
-                    {notices.length === 0 && <div className="dropdown-empty">You're all caught up.</div>}
-                    {notices.map((n) => (
-                      <button
-                        key={n.key}
-                        className={`dropdown-item ${n.unread === false ? 'read' : ''}`}
-                        onClick={() => {
-                          setBellOpen(false)
-                          go(n.to)
-                        }}
-                      >
-                        <span className="di-icon">{n.icon}</span>
-                        <span>
-                          <b>{n.title}</b>
-                          <small>{n.text}</small>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
+            <NotificationCenter onNavigate={go} />
+
             <button className="profile" onClick={onProfile}>
               <span className="avatar">{initials(name)}</span>
               <span className="profile-text">
@@ -183,16 +170,24 @@ export function Layout({
             </button>
           </div>
         </header>
+
         {!online && (
           <div className="offline-bar" role="status">
-            You're offline. You can keep recording transactions — they'll sync automatically when the connection returns.
+            Offline Field Mode Active — {pending > 0 ? `${pending} transaction(s) securely signed in IndexedDB outbox.` : 'Transactions recorded offline will automatically sync when connectivity returns.'}
           </div>
         )}
-        <main className="content">{children}</main>
+
+        <main className="content">
+          {children}
+          {showDisclaimer && (
+            <footer className="regulatory-banner" style={{ marginTop: 28 }}>
+              {NON_DIAGNOSTIC_DISCLAIMER}
+            </footer>
+          )}
+        </main>
       </div>
 
       {(() => {
-        // Phone bar: at most 5 slots. With more pages, show 4 + a ☰ "More" button that pops out the rest.
         const overflow = bottom.length > 5
         const shown = overflow ? bottom.slice(0, 4) : bottom
         const rest = overflow ? bottom.slice(4) : []
@@ -212,29 +207,55 @@ export function Layout({
                     ))}
                   </div>
                   <div className="more-grid more-foot">
-                    <button role="menuitem" className="more-item" onClick={() => { setMoreOpen(false); if (helpRoute) navTo(helpRoute); else setHelp(true) }}>
-                      <span className="bn-ic"><Icon name="help" /></span>
+                    <button
+                      role="menuitem"
+                      className="more-item"
+                      onClick={() => {
+                        setMoreOpen(false)
+                        if (helpRoute) navTo(helpRoute)
+                        else setHelp(true)
+                      }}
+                    >
+                      <span className="bn-ic">
+                        <Icon name="help" />
+                      </span>
                       <span>Need help?</span>
                     </button>
                     <button role="menuitem" className="more-item danger" onClick={onLogout}>
-                      <span className="bn-ic"><Icon name="logout" /></span>
+                      <span className="bn-ic">
+                        <Icon name="logout" />
+                      </span>
                       <span>Sign out</span>
                     </button>
                   </div>
                 </div>
               </>
             )}
+
             <nav className="bottom-nav bn-fixed" aria-label="Main">
               <div className="bn-scroll" ref={bnRef}>
                 {shown.map(({ id, label, short, icon }) => (
-                  <button key={id} className={`bn-item ${route === id ? 'active' : ''}`} onClick={() => navTo(id)} aria-current={route === id ? 'page' : undefined}>
+                  <button
+                    key={id}
+                    className={`bn-item ${route === id ? 'active' : ''}`}
+                    onClick={() => navTo(id)}
+                    aria-current={route === id ? 'page' : undefined}
+                  >
                     <span className="bn-ic">{renderIcon(icon)}</span>
                     <span className={`bn-label ${(short ?? label).length > 8 ? 'long' : ''}`}>{short ?? label}</span>
                   </button>
                 ))}
                 {overflow && (
-                  <button className={`bn-item ${moreActive || moreOpen ? 'active' : ''}`} onClick={() => setMoreOpen((v) => !v)} aria-haspopup="menu" aria-expanded={moreOpen} aria-label="More pages">
-                    <span className="bn-ic"><Menu size={24} strokeWidth={1.6} /></span>
+                  <button
+                    className={`bn-item ${moreActive || moreOpen ? 'active' : ''}`}
+                    onClick={() => setMoreOpen((v) => !v)}
+                    aria-haspopup="menu"
+                    aria-expanded={moreOpen}
+                    aria-label="More pages"
+                  >
+                    <span className="bn-ic">
+                      <Menu size={24} strokeWidth={1.6} />
+                    </span>
                     <span className="bn-label">More</span>
                   </button>
                 )}
@@ -244,9 +265,9 @@ export function Layout({
         )
       })()}
 
-      <Modal open={help} title="IT Support" subtitle={`${PROJECT.name} • Municipality of Taytay`} onClose={() => setHelp(false)}>
+      <Modal open={help} title="MHO IT Support" subtitle={`${PROJECT.name} • ${PROJECT.operator}`} onClose={() => setHelp(false)}>
         <div className="stack">
-          <p>For account, access or system issues, reach the SMILECare IT support team:</p>
+          <p>For account, access, or Rolling Botika tablet sync support, contact the Municipal Health Office IT desk:</p>
           <div className="info-row">
             <span className="muted">Email</span>
             <b>{PROJECT.supportEmail}</b>
