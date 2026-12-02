@@ -53,16 +53,7 @@ export function InstallPwaBanner() {
     <div
       role="region"
       aria-label="Install SMILECare App"
-      style={{
-        background: '#2A9FD8',
-        color: '#FFFFFF',
-        padding: '10px 18px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 12,
-        flexWrap: 'wrap',
-      }}
+      className="app-banner app-banner-install"
     >
       <span style={{ fontSize: 13.5 }}>
         <b>Install SMILECare App</b> — Quick access to your Taytay QR Health ID, E-Pila alerts, and offline field mode.
@@ -141,16 +132,10 @@ export function SwUpdateBanner() {
   return (
     <div
       role="alert"
+      className="app-banner"
       style={{
         background: blockedByOutbox ? 'var(--status-warning-bg)' : 'var(--brand-primary-soft)',
         color: blockedByOutbox ? 'var(--status-warning-fg)' : 'var(--ink-strong)',
-        borderBottom: '1px solid var(--border-slate)',
-        padding: '10px 18px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 12,
-        flexWrap: 'wrap',
       }}
     >
       <span style={{ fontSize: 13 }}>

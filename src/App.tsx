@@ -319,7 +319,8 @@ function ResidentApp({
         nav={RESIDENT_NAV}
         bottom={bottom}
         helpRoute="my-help"
-        showDisclaimer
+        // Ask SMILE already shows the disclaimer under its chat box
+        showDisclaimer={route !== 'ask-smile'}
         onLogout={onLogout}
         onProfile={() => go('my-profile')}
       >

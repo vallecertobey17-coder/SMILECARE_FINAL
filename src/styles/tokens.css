@@ -206,8 +206,9 @@ h1, h2, h3, h4 {
     flex-direction: column;
     gap: 10px;
   }
-  .shell.sidebar-collapsed .nav-item span:not(.nav-ic),
-  .shell.sidebar-collapsed .nav-help span:not(.nav-ic) {
+  /* Direct children only: the mask icons are <span class="ficon"> inside .nav-ic */
+  .shell.sidebar-collapsed .nav-item > span:not(.nav-ic),
+  .shell.sidebar-collapsed .nav-help > span:not(.nav-ic) {
     display: none !important;
   }
   .shell.sidebar-collapsed .nav-item,
@@ -286,7 +287,7 @@ h1, h2, h3, h4 {
   box-shadow: var(--shadow-soft);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
-.stats .stat:first-child,
+.stats:not(:has(.stat-active)) .stat:first-child,
 .stats .stat.stat-active,
 .card-dark {
   background: var(--card-dark-grad) !important;
@@ -294,30 +295,30 @@ h1, h2, h3, h4 {
   color: #FFFFFF !important;
   box-shadow: var(--shadow-blue) !important;
 }
-.stats .stat:first-child .stat-label,
+.stats:not(:has(.stat-active)) .stat:first-child .stat-label,
 .stats .stat.stat-active .stat-label,
 .card-dark .muted {
   color: rgba(255, 255, 255, 0.9) !important;
 }
-.stats .stat:first-child .stat-value,
+.stats:not(:has(.stat-active)) .stat:first-child .stat-value,
 .stats .stat.stat-active .stat-value,
 .card-dark h2,
 .card-dark h3,
 .card-dark b {
   color: #FFFFFF !important;
 }
-.stats .stat:first-child .stat-note,
-.stats .stat:first-child .note-red,
+.stats:not(:has(.stat-active)) .stat:first-child .stat-note,
+.stats:not(:has(.stat-active)) .stat:first-child .note-red,
 .stats .stat.stat-active .stat-note {
   color: #EAF7FE !important;
 }
-.stats .stat:first-child .stat-icon,
+.stats:not(:has(.stat-active)) .stat:first-child .stat-icon,
 .stats .stat.stat-active .stat-icon {
   background: rgba(255, 255, 255, 0.22) !important;
   color: #FFFFFF !important;
 }
-.stats .stat:first-child .stat-icon svg,
-.stats .stat:first-child .stat-icon .ficon,
+.stats:not(:has(.stat-active)) .stat:first-child .stat-icon svg,
+.stats:not(:has(.stat-active)) .stat:first-child .stat-icon .ficon,
 .stats .stat.stat-active .stat-icon svg,
 .stats .stat.stat-active .stat-icon .ficon {
   color: #FFFFFF !important;
@@ -1175,7 +1176,32 @@ a:focus-visible,
 
 input[type="checkbox"],
 input[type="radio"] {
-  accent-color: #2A9FD8 !important;
+  accent-color: #1988C4 !important;
+}
+
+/* Custom checkbox so the check mark is always white */
+input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin: 0;
+  border: 1.5px solid var(--blue-300) !important;
+  border-radius: 5px;
+  background: #FFFFFF center / 12px 12px no-repeat;
+  cursor: pointer;
+  vertical-align: middle;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+input[type="checkbox"]:checked {
+  background-color: #1988C4;
+  border-color: #1988C4 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
+}
+input[type="checkbox"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* Soft borderless floating cards (rely on soft sky shadow instead of outlines) */
@@ -1239,3 +1265,70 @@ textarea {
   border: 0 !important;
   box-shadow: none !important;
 }
+
+/* ---------- PWA install / update banners (aligned with the floating sidebar) ---------- */
+.app-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px 12px 22px;
+  margin: 16px 16px 0;
+  border-radius: 20px;
+  box-shadow: var(--shadow-soft);
+}
+.app-banner-install {
+  background: var(--card-dark-grad);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-blue);
+}
+.app-banner + .app-banner { margin-top: 10px; }
+@media (max-width: 900px) {
+  .app-banner { margin: 10px 12px 0; border-radius: 16px; padding: 10px 12px 10px 16px; }
+}
+
+/* ---------- Consultation vitals ---------- */
+.vitals {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.vital {
+  display: inline-grid;
+  grid-template-columns: 42px auto auto;
+  align-items: center;
+  column-gap: 8px;
+  min-width: 150px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: var(--blue-50);
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.vital small {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.vital b { font-weight: 700; color: var(--ink); }
+.vital b i { font-style: normal; font-weight: 500; font-size: 11px; color: var(--muted); }
+.vital em {
+  justify-self: end;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: #1674A8;
+}
+.vital.high { background: var(--blue-100); box-shadow: inset 3px 0 0 #1988C4; }
+.vital.high em { background: #1988C4; color: #FFFFFF; }
+.vital.borderline { box-shadow: inset 3px 0 0 var(--blue-300); }

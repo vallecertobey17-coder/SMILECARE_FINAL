@@ -102,8 +102,24 @@ export default function Consultations({ session }: { session: Session }) {
                   <td><b>{c.residentName}</b><div className="muted small">Brgy. {c.barangay ?? '—'}</div></td>
                   <td>{c.type}{c.complaint && <div className="muted small">{c.complaint}</div>}</td>
                   <td>
-                    {c.bp && <div><span className={`badge ${bpHigh(c.bp) ? 'badge-red' : 'badge-green'}`}>BP {c.bp}</span></div>}
-                    {c.bloodSugar != null && <div><span className={`badge ${sugarHigh(c.bloodSugar) ? 'badge-red' : c.bloodSugar >= 100 ? 'badge-amber' : 'badge-green'}`}>{c.bloodSugar} mg/dL</span></div>}
+                    {(c.bp || c.bloodSugar != null) && (
+                      <div className="vitals">
+                        {c.bp && (
+                          <span className={`vital ${bpHigh(c.bp) ? 'high' : ''}`}>
+                            <small>BP</small>
+                            <b>{c.bp}</b>
+                            {bpHigh(c.bp) && <em>High</em>}
+                          </span>
+                        )}
+                        {c.bloodSugar != null && (
+                          <span className={`vital ${sugarHigh(c.bloodSugar) ? 'high' : c.bloodSugar >= 100 ? 'borderline' : ''}`}>
+                            <small>Sugar</small>
+                            <b>{c.bloodSugar}<i> mg/dL</i></b>
+                            {sugarHigh(c.bloodSugar) ? <em>High</em> : c.bloodSugar >= 100 ? <em>Watch</em> : null}
+                          </span>
+                        )}
+                      </div>
+                    )}
                     {!c.bp && c.bloodSugar == null && <span className="muted">—</span>}
                   </td>
                   <td>{c.findings || '—'}{c.advice && <div className="muted small">{c.advice}</div>}</td>
