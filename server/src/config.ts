@@ -12,6 +12,23 @@ const fallbackVapid = (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVA
   ? webpush.generateVAPIDKeys()
   : null
 
+/**
+ * Cloud MySQL providers (Aiven, Railway, PlanetScale-compatible, ...) hand out one
+ * connection URL, e.g. mysql://user:pass@host:port/dbname?ssl-mode=REQUIRED.
+ * DATABASE_URL wins over the individual DB_* variables when present.
+ */
+const dbUrl = (() => {
+  const raw = process.env.DATABASE_URL || process.env.MYSQL_URL || ''
+  if (!raw) return null
+  try {
+    return new URL(raw)
+  } catch {
+    console.warn('[config] DATABASE_URL is not a valid URL; falling back to DB_* variables')
+    return null
+  }
+})()
+const urlSslMode = dbUrl?.searchParams.get('ssl-mode') || dbUrl?.searchParams.get('sslmode') || ''
+
 export const CONFIG = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT || 4000),
@@ -25,11 +42,15 @@ export const CONFIG = {
   swCacheVersion: process.env.SW_CACHE_VERSION || 'smilecare-pwa-v2',
 
   db: {
-    host: process.env.DB_HOST || '127.0.0.1',
-    port: Number(process.env.DB_PORT || 3306),
-    user: process.env.DB_USER || 'smilecare',
-    password: process.env.DB_PASSWORD || 'SmileCare_DB_2026!',
-    database: process.env.DB_NAME || 'smilecare_db',
+    host: dbUrl?.hostname || process.env.DB_HOST || '127.0.0.1',
+    port: Number(dbUrl?.port || process.env.DB_PORT || 3306),
+    user: dbUrl ? decodeURIComponent(dbUrl.username) : process.env.DB_USER || 'smilecare',
+    password: dbUrl ? decodeURIComponent(dbUrl.password) : process.env.DB_PASSWORD || 'SmileCare_DB_2026!',
+    database: (dbUrl?.pathname.replace(/^\//, '') || '') || process.env.DB_NAME || 'smilecare_db',
+    /** TLS to the database: on when DB_SSL=true or the URL asks for it (ssl-mode=REQUIRED). */
+    ssl: process.env.DB_SSL === 'true' || /^(required|verify_ca|verify_identity|require)$/i.test(urlSslMode),
+    /** PEM CA certificate of the database provider (Aiven: "CA certificate"). Verifies the server when set. */
+    sslCa: (process.env.DB_SSL_CA || '').replace(/\\n/g, '\n'),
     connectionLimit: Number(process.env.DB_POOL_LIMIT || 20),
     queueLimit: Number(process.env.DB_QUEUE_LIMIT || 100),
   },

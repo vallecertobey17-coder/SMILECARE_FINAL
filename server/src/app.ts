@@ -110,9 +110,24 @@ export function createApp() {
   // Serve built Vite PWA frontend if present
   const distDir = path.resolve(__dirname, '../../dist')
   if (fs.existsSync(distDir)) {
-    app.use(express.static(distDir, { maxAge: '1h', etag: true }))
+    app.use(
+      express.static(distDir, {
+        etag: true,
+        setHeaders: (res, filePath) => {
+          if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+          } else {
+            res.setHeader('Cache-Control', 'no-cache')
+          }
+          if (filePath.endsWith('.webmanifest')) {
+            res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8')
+          }
+        },
+      })
+    )
     app.get('*', (req, res, next) => {
       if (req.path.startsWith('/api/')) return next()
+      res.setHeader('Cache-Control', 'no-cache')
       res.sendFile(path.join(distDir, 'index.html'))
     })
   }

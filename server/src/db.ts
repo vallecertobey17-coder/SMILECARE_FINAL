@@ -6,7 +6,16 @@ import { CONFIG } from './config.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
+if (CONFIG.db.ssl && !CONFIG.db.sslCa) {
+  console.warn('[db] TLS is on without DB_SSL_CA: the connection is encrypted but the server certificate is not verified.')
+}
+
 export const pool: Pool = mysql.createPool({
+  ssl: CONFIG.db.ssl
+    ? CONFIG.db.sslCa
+      ? { ca: CONFIG.db.sslCa, rejectUnauthorized: true }
+      : { rejectUnauthorized: false }
+    : undefined,
   host: CONFIG.db.host,
   port: CONFIG.db.port,
   user: CONFIG.db.user,
@@ -84,7 +93,19 @@ export async function runMigrations(): Promise<string[]> {
     if (appliedSet.has(file)) continue
     const fullPath = path.join(migrationsDir, file)
     const sql = await fs.readFile(fullPath, 'utf8')
-    await pool.query(sql)
+    try {
+      await pool.query(sql)
+    } catch (err) {
+      // Hosted MySQL plans often refuse CREATE TRIGGER for non-SUPER users (binary logging on).
+      // The ledger stays append-only in application code, so don't block startup on it.
+      const code = (err as { code?: string }).code
+      const triggerOnly = /^\s*(--[^\n]*\n|\s)*(DROP|CREATE) TRIGGER/i.test(sql.replace(/^--.*$/gm, '').trim())
+      if (triggerOnly && (code === 'ER_BINLOG_CREATE_ROUTINE_NEED_SUPER' || code === 'ER_SPECIFIC_ACCESS_DENIED_ERROR' || code === 'ER_TRG_NO_SUCH_ROW_IN_TRG' || code === 'ER_NOT_SUPPORTED_YET')) {
+        console.warn(`[migrate] ${file}: database does not allow triggers (${code}); ledger immutability is enforced by the app only.`)
+      } else {
+        throw err
+      }
+    }
     await pool.execute('INSERT INTO schema_migrations (version) VALUES (?)', [file])
     newlyApplied.push(file)
   }

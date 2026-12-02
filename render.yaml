@@ -1,0 +1,36 @@
+# Render Blueprint — SMILECare full-stack PWA (Node API + built PWA on one HTTPS URL)
+# Render → New → Blueprint → pick this repository. See docs/DEPLOY_RENDER.md.
+services:
+  - type: web
+    name: smilecare
+    runtime: node
+    plan: free
+    region: singapore
+    branch: redesign/soft-blue-ui
+    autoDeploy: true
+    buildCommand: npm ci --include=dev && npm run build && cd server && npm ci --include=dev && npm run build
+    startCommand: cd server && npm start
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Free cloud MySQL connection URL, e.g. Aiven "Service URI":
+      # mysql://avnadmin:PASSWORD@HOST:PORT/defaultdb?ssl-mode=REQUIRED
+      - key: DATABASE_URL
+        sync: false
+      # Paste the database provider's CA certificate (PEM) so the TLS connection is verified
+      - key: DB_SSL_CA
+        sync: false
+      - key: DB_POOL_LIMIT
+        value: "5"
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: QR_SIGNING_SECRET
+        generateValue: true
+      # Optional: enables AI answers in the Smile Health Assistant
+      - key: ANTHROPIC_API_KEY
+        sync: false

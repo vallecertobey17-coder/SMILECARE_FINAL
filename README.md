@@ -41,6 +41,10 @@ npm run build
 cd server && npm start
 ```
 
+### Public deployment (installable PWA)
+
+One-click Render Blueprint (`render.yaml`) + free cloud MySQL: see **[docs/DEPLOY_RENDER.md](docs/DEPLOY_RENDER.md)**.
+
 ---
 
 ## Documentation Suite (`/docs`)
