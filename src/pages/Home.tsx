@@ -69,12 +69,6 @@ export default function Home({ onLogin }: { onLogin: (mode: 'login' | 'register'
           <button type="button" className="btn btn-ghost sm uikit-nav-hide-sm" onClick={() => scrollTo('uikit-steps')}>
             How it works
           </button>
-          <button type="button" className="btn btn-outline sm" onClick={() => onLogin('login')}>
-            Sign in
-          </button>
-          <button type="button" className="btn btn-primary sm" onClick={() => onLogin('register')}>
-            Get started
-          </button>
         </nav>
       </header>
 
