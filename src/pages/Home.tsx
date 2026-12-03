@@ -88,7 +88,7 @@ export default function Home({ onLogin }: { onLogin: (mode: 'login' | 'register'
               Sign in <ChevronRight size={18} />
             </button>
             <button type="button" className="btn btn-outline" style={{ padding: '0 22px' }} onClick={() => onLogin('register')}>
-              Create account
+              Get started
             </button>
           </div>
           <div className="btn-row" style={{ marginTop: 22, gap: 16 }}>
@@ -286,7 +286,7 @@ export default function Home({ onLogin }: { onLogin: (mode: 'login' | 'register'
             style={{ background: '#FFFFFF', color: 'var(--navy-900)', fontWeight: 600 }}
             onClick={() => onLogin('register')}
           >
-            Create account
+            Get started
           </button>
           <button
             type="button"
@@ -336,7 +336,7 @@ export default function Home({ onLogin }: { onLogin: (mode: 'login' | 'register'
                 <b>Sign in</b> with your email or username — your role opens automatically.
               </li>
               <li>
-                <b>New resident?</b> Tap Create account and upload one valid ID.
+                <b>New resident?</b> Tap Get started and upload one valid ID.
               </li>
               <li>
                 <b>Support:</b> {PROJECT.supportEmail} • {PROJECT.supportPhone}
