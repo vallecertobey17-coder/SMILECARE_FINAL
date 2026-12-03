@@ -3,6 +3,7 @@ import { Bell, Save, Database, LogOut, DatabaseBackup, Upload, History, WifiOff 
 import { PushSetting } from '../components/PushSetting'
 import { SoundSetting } from '../components/SoundSetting'
 import { SignOutEverywhere } from '../components/SignOutEverywhere'
+import { ThemeSetting } from '../components/ThemeSetting'
 import { useStore } from '../lib/store'
 import { can, normEmail, updateSession, type Session } from '../lib/auth'
 import { Field, PageHead, useToast, Confirm } from '../components/ui'
@@ -94,45 +95,50 @@ export default function Preferences({ session, onSession, onLogout }: { session:
     <div className="page">
       <PageHead title="Settings" subtitle="Manage your profile, sync status and data backups." />
       <div className="settings-grid">
-        <section className="card">
-          <div className="card-head"><h3>Your profile</h3></div>
-          <div className="form-grid">
-            <Field label="Display name"><input value={name} onChange={(e) => setName(e.target.value)} /></Field>
-            <Field label="Role" hint="Assigned by the Administrator"><input value={session.role} disabled /></Field>
-            <div className="span-2"><Field label="Email"><input value={session.email} disabled /></Field></div>
-          </div>
-          <div className="btn-row end">
-            <button className="btn btn-outline" onClick={onLogout}><LogOut size={17} /> Sign out</button>
-            <button className="btn btn-primary" onClick={saveProfile}><Save size={17} /> Save profile</button>
-          </div>
-        </section>
+        <div className="settings-col">
+          <section className="card">
+            <div className="card-head"><h3>Your profile</h3></div>
+            <div className="form-grid">
+              <Field label="Display name"><input value={name} onChange={(e) => setName(e.target.value)} /></Field>
+              <Field label="Role" hint="Assigned by the Administrator"><input value={session.role} disabled /></Field>
+              <div className="span-2"><Field label="Email"><input value={session.email} disabled /></Field></div>
+            </div>
+            <div className="btn-row end">
+              <button className="btn btn-outline" onClick={onLogout}><LogOut size={17} /> Sign out</button>
+              <button className="btn btn-primary" onClick={saveProfile}><Save size={17} /> Save profile</button>
+            </div>
+          </section>
 
-        <section className="card">
-          <div className="card-head"><h3><Bell size={18} /> Notifications</h3></div>
-          <PushSetting description="Get stock, expiry, E-Pila and MHO alerts on this device, even when SMILECare is closed." />
-          <SoundSetting />
-        </section>
+          <ThemeSetting />
+          <SignOutEverywhere />
+        </div>
+        <div className="settings-col">
+          <section className="card">
+            <div className="card-head"><h3><Bell size={18} /> Notifications</h3></div>
+            <PushSetting description="Get stock, expiry, E-Pila and MHO alerts on this device, even when SMILECare is closed." />
+            <SoundSetting />
+          </section>
 
-        <SignOutEverywhere />
+          <section className="card">
+            <div className="card-head"><h3><Database size={18} /> Data &amp; sync</h3></div>
+            <div className="stack">
+              <div className="info-row"><span className="muted">Storage</span><b>{backend === 'shared' ? 'Central SMILECare database (live)' : backend === 'local' ? 'This browser only (demo mode)' : 'Connecting…'}</b></div>
+              <div className="info-row"><span className="muted">App version</span><b className="mono">{__APP_BUILD__}</b></div>
+              <div className="info-row"><span className="muted">Connection</span><b>{online ? 'Online' : 'Offline'}{pending ? ` • ${pending} change${pending > 1 ? 's' : ''} waiting to sync` : ''}</b></div>
+              <div className="info-row"><span className="muted">Access</span><b>{readOnly ? 'View only' : 'Can edit'}</b></div>
+              <div className="info-row"><span className="muted">Records</span><b>{counts}</b></div>
+              {error && <div className="alert alert-err">{error}</div>}
+              <p className="muted small"><WifiOff size={14} /> Offline synchronization: when the connection drops during a Rolling Botika deployment, new transactions are kept on this device and sent to the central database automatically once you're back online.</p>
+              {backend === 'local' && (
+                <>
+                  <p className="muted small">You're using demo data stored only in this browser.</p>
+                  <button className="btn btn-outline" onClick={() => setConfirmReset(true)}>Reset demo data</button>
+                </>
+              )}
+            </div>
+          </section>
 
-        <section className="card">
-          <div className="card-head"><h3><Database size={18} /> Data &amp; sync</h3></div>
-          <div className="stack">
-            <div className="info-row"><span className="muted">Storage</span><b>{backend === 'shared' ? 'Central SMILECare database (live)' : backend === 'local' ? 'This browser only (demo mode)' : 'Connecting…'}</b></div>
-            <div className="info-row"><span className="muted">App version</span><b className="mono">{__APP_BUILD__}</b></div>
-            <div className="info-row"><span className="muted">Connection</span><b>{online ? 'Online' : 'Offline'}{pending ? ` • ${pending} change${pending > 1 ? 's' : ''} waiting to sync` : ''}</b></div>
-            <div className="info-row"><span className="muted">Access</span><b>{readOnly ? 'View only' : 'Can edit'}</b></div>
-            <div className="info-row"><span className="muted">Records</span><b>{counts}</b></div>
-            {error && <div className="alert alert-err">{error}</div>}
-            <p className="muted small"><WifiOff size={14} /> Offline synchronization: when the connection drops during a Rolling Botika deployment, new transactions are kept on this device and sent to the central database automatically once you're back online.</p>
-            {backend === 'local' && (
-              <>
-                <p className="muted small">You're using demo data stored only in this browser.</p>
-                <button className="btn btn-outline" onClick={() => setConfirmReset(true)}>Reset demo data</button>
-              </>
-            )}
-          </div>
-        </section>
+        </div>
 
         {admin && (
           <section className="card span-all">

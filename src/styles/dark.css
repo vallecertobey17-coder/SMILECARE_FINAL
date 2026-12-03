@@ -1,0 +1,43 @@
+/* Dark mode: hand-tuned on top of dark.generated.css (which converts every hard-coded colour).
+ * Deep navy surfaces, light blue text, the same logo blues for actions. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1820;
+  --surface-clinical: #0b1820;
+  --surface-subtle: #112530;
+  --card: #13242e;
+  --surface-white: #13242e;
+  --line: #24394a;
+  --soft-line: #24394a;
+  --border-slate: #24394a;
+  --border-strong: #33526a;
+  --brand-line: rgba(74, 179, 230, 0.3);
+  --ink: #dcecf8;
+  --ink-strong: #e8f3fb;
+  --ink-2: #c3dbeb;
+  --ink-body: #c3dbeb;
+  --ink-3: #9fc1d8;
+  --muted: #8fb3cb;
+  --ink-muted: #8fb3cb;
+  --brand-50: #16303f;
+  --brand-100: #1b3a4d;
+  --brand-soft: #16303f;
+  --brand-primary-soft: #16303f;
+  --brand-teal-soft: #16303f;
+  --blue-50: #132b39;
+  --blue-100: #16303f;
+  --blue-200: #1f4359;
+  --tile: #16303f;
+}
+html[data-theme="dark"] body { background: var(--bg); color: var(--ink); }
+html[data-theme="dark"] img:not([src$=".svg"]) { filter: brightness(.92); }
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea { background-color: #0f212b; color: var(--ink); border-color: var(--line); }
+html[data-theme="dark"] input:disabled,
+html[data-theme="dark"] select:disabled,
+html[data-theme="dark"] textarea:disabled { background-color: #182c38; color: var(--muted); }
+html[data-theme="dark"] ::placeholder { color: #6f93ab; }
+html[data-theme="dark"] .theme-choice.is-on { box-shadow: 0 0 0 3px rgba(42, 159, 216, .3); }
+html[data-theme="dark"] .chip.on,
+html[data-theme="dark"] .chip.on:hover:not(:disabled) { background: #1988c4; border-color: #1988c4; color: #fff; }

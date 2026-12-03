@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/gen-dark-css.mjs && tsc -b && vite build",
+    "gen:dark": "node scripts/gen-dark-css.mjs",
     "lint": "oxlint",
     "preview": "vite preview"
   },

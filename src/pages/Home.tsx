@@ -173,7 +173,7 @@ export default function Home({ onLogin }: { onLogin: (mode: 'login' | 'register'
                 justifyContent: 'space-between',
                 padding: '12px 16px',
                 borderRadius: 18,
-                background: '#FFFFFF',
+                background: 'var(--card)',
                 border: '1px solid var(--line)',
               }}
             >
