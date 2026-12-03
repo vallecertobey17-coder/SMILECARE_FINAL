@@ -229,6 +229,7 @@ export type Permission =
   | 'vaccinations'
   | 'botika'
   | 'announcements'
+  | 'smile-knowledge'
   | 'analytics'
   | 'staff'
   | 'sync-conflicts'
@@ -246,6 +247,7 @@ export const ROLE_ACCESS: Record<AuthoritativeRole, Permission[]> = {
     'vaccinations',
     'botika',
     'announcements',
+    'smile-knowledge', // Ask SMILE knowledge base (only the Admin can change it)
     'analytics',
     'staff',
     'sync-conflicts',

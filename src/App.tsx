@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { ClipboardPlus, GitCompare, Syringe, UserCog } from 'lucide-react'
+import { BookOpenText, ClipboardPlus, GitCompare, Syringe, UserCog } from 'lucide-react'
 import { Icon } from './components/Icon'
 import { DataProvider, useStore } from './lib/store'
 import { ToastProvider } from './components/ui'
@@ -16,6 +16,7 @@ import Residents from './pages/Residents'
 import Inventory from './pages/Inventory'
 import Services from './pages/Services'
 import Dispensing from './pages/Dispensing'
+import SmileKnowledge from './pages/SmileKnowledge'
 import Consultations from './pages/Consultations'
 import Vaccinations from './pages/Vaccinations'
 import Botika from './pages/Botika'
@@ -48,6 +49,7 @@ const STAFF_NAV: (NavItem & { perm: Permission })[] = [
   { id: 'vaccinations', label: 'Vaccinations', icon: <Syringe size={22} strokeWidth={1.6} />, short: 'Vaccines', perm: 'vaccinations' },
   { id: 'botika', label: 'Rolling Botika & E-Pila', icon: 'botika', short: 'Botika', perm: 'botika' },
   { id: 'announcements', label: 'Announcements', icon: <Icon name="r-announce" className="ic-sm" />, short: 'News', perm: 'announcements' },
+  { id: 'smile-knowledge', label: 'Ask SMILE Knowledge', icon: <BookOpenText size={22} strokeWidth={1.6} />, short: 'SMILE', perm: 'smile-knowledge' },
   { id: 'analytics', label: 'Analytics & Reports', icon: 'analytics', short: 'Reports', perm: 'analytics' },
   { id: 'staff', label: 'Staff & Roles', icon: <UserCog size={22} strokeWidth={1.6} />, short: 'Staff', perm: 'staff' },
   { id: 'sync-conflicts', label: 'Sync Conflicts', icon: <GitCompare size={22} strokeWidth={1.6} />, short: 'Conflicts', perm: 'sync-conflicts' },
@@ -266,6 +268,7 @@ function StaffApp({
     vaccinations: <Vaccinations session={session} />,
     botika: <Botika session={session} />,
     announcements: <Announcements session={session} />,
+    'smile-knowledge': <SmileKnowledge />,
     analytics: <Analytics session={session} />,
     staff: <StaffPage session={session} />,
     'sync-conflicts': <SyncConflicts />,
