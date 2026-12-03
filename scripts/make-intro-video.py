@@ -3,6 +3,7 @@
 Output: public/video/meet-smile.mp4 (+ .vtt captions, poster .webp)
 Needs:  ffmpeg (with rubberband), Pillow, numpy, kokoro-onnx + model files, Poppins TTF fonts, app screenshots.
 
+  python3 scripts/make-intro-video.py --engine elevenlabs --fonts <dir> --shots <dir>
   python3 scripts/make-intro-video.py --kokoro <dir> --voice af_heart --pitch 2 --fonts <dir> --shots <dir>
 
 Narration: Kokoro (open-source neural TTS), lifted to a childlike pitch; Tagalog words are spoken from
@@ -11,6 +12,7 @@ SMILE "talks" by bobbing in time with the voice. Edit SCENES to change the scrip
 """
 import argparse
 import math
+import re
 import subprocess
 import wave
 from pathlib import Path
@@ -88,6 +90,30 @@ TAGALOG = {
     '911': 'nˈaɪn wˈʌn wˈʌn',
 }
 
+# How the ElevenLabs voice should say local words, checked by ear with the client (stress in capitals;
+# keep vowels short). Longest keys first so phrases win over single words.
+SAY = {
+    'Serbisyong may ngiti': '[in Tagalog] Serbisyong may ngiti',
+    'barangays': 'barang-gays',
+    'barangay': 'barang-gay',
+    'Taytay': 'tai-TAI',
+    'Botika': 'Botica',
+    'E-Pila': 'ee-PEE-lah',
+    'SMILECare': 'Smile Care',
+    '911': 'nine one one',
+    'Psst!': 'Pssst!',
+}
+SAY_PATTERN = re.compile('|'.join(re.escape(k) for k in sorted(SAY, key=len, reverse=True)))
+# Per-line overrides (whole spoken text), picked by ear where one respelling did not fit every line.
+SPOKEN = {
+    'Once the health office checks that you live in Taytay, ta-da! You get your very own QR Health ID.':
+        'Once the health office checks that you live in Taytay, ta-da! You get your very own QR Health ID.',
+    "You'll see every stop on the map of Taytay, today's weather, and the next barangays we're visiting.":
+        "You'll see every stop on the map of [in Tagalog] Taytay, today's weather, and the next barang-gays we're visiting.",
+    "Let's keep Taytay healthy, together. Serbisyong may ngiti!":
+        "Let's keep [in Tagalog] Taytay healthy, together. [in Tagalog] Serbisyong may ngiti!",
+}
+
 LEAD, LINE_GAP, SCENE_GAP, TAIL = 1.2, 0.32, 0.7, 2.2
 VOICE_SR = 24000
 
@@ -128,6 +154,7 @@ def synthesize(model_dir: str, voice: str, speed: float):
 
 def synthesize_elevenlabs(voice_id: str, cache: Path):
     """ElevenLabs narration (API key injected by the environment's network proxy, or ELEVENLABS_API_KEY).
+    Uses the expressive eleven_v3 model; Tagalog words are respelled from SAY (captions keep the real spelling).
     Each line is cached by its text, so re-rendering does not spend credits again."""
     import hashlib
     import json
@@ -136,14 +163,13 @@ def synthesize_elevenlabs(voice_id: str, cache: Path):
 
     cache.mkdir(parents=True, exist_ok=True)
     key = os.environ.get('ELEVENLABS_API_KEY', 'proxy-injected')
-    say = {'SMILECare': 'Smile Care', 'E-Pila': 'E-Pila', '911': 'nine one one', 'Psst!': 'Pssst!'}
-    settings = {'stability': 0.32, 'similarity_boost': 0.8, 'style': 0.5, 'use_speaker_boost': True}
+    settings = {'stability': 0.5}
 
     def tts(text):
         h = hashlib.sha1(f'{voice_id}|{text}|{settings}'.encode()).hexdigest()[:16]
         mp3 = cache / f'{h}.mp3'
         if not mp3.exists():
-            body = json.dumps({'text': text, 'model_id': 'eleven_multilingual_v2', 'voice_settings': settings}).encode()
+            body = json.dumps({'text': text, 'model_id': 'eleven_v3', 'voice_settings': settings}).encode()
             req = urllib.request.Request(
                 f'https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=mp3_44100_128',
                 data=body, headers={'xi-api-key': key, 'Content-Type': 'application/json'}, method='POST')
@@ -159,9 +185,7 @@ def synthesize_elevenlabs(voice_id: str, cache: Path):
     for si, sc in enumerate(SCENES):
         s_start = t
         for li, caption in enumerate(sc['lines']):
-            spoken = caption
-            for k_, v_ in say.items():
-                spoken = spoken.replace(k_, v_)
+            spoken = SPOKEN.get(caption) or SAY_PATTERN.sub(lambda m: SAY[m.group(0)], caption)
             clip = tts(spoken)
             cues.append((t, t + len(clip) / VOICE_SR, caption))
             audio.append(clip)
@@ -261,7 +285,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--engine', choices=['kokoro', 'elevenlabs'], default='kokoro')
     ap.add_argument('--kokoro', help='folder with kokoro-v1.0.onnx and voices-v1.0.bin')
-    ap.add_argument('--eleven-voice', default='4RLeKvASM0Zt73Htf5GF', help='ElevenLabs voice id (default: Maria, Filipino)')
+    ap.add_argument('--eleven-voice', default='Jr72SE8p9OcJmr8hyX0D', help='ElevenLabs voice id (default: Chutki, cute cartoon voice)')
     ap.add_argument('--eleven-cache', default=str(ROOT / '.cache' / 'elevenlabs'))
     ap.add_argument('--voice', default='af_heart')
     ap.add_argument('--speed', type=float, default=1.1)
@@ -289,13 +313,16 @@ def main():
 
     # Childlike, bright voice: gentle pitch lift with the "voice box" following (high-quality mode to
     # avoid the robotic phasing of a big shift), a little presence and warmth, then even loudness.
-    ratio = 2 ** (a.pitch / 12)
-    subprocess.run(
-        ['ffmpeg', '-y', '-loglevel', 'error', '-i', str(raw_voice), '-af',
-         f'rubberband=pitch={ratio:.4f}:formant=shifted:pitchq=quality:transients=smooth:detector=soft:window=long,'
-         'equalizer=f=3200:t=q:w=1.2:g=2.5,equalizer=f=180:t=q:w=1:g=-2,'
-         'aecho=0.8:0.85:28:0.12,loudnorm=I=-16:TP=-1.5:LRA=9',
-         '-ar', '44100', '-ac', '1', str(voice_fx)], check=True)
+    # ElevenLabs voices are used as recorded (no pitch lift, low cut or echo, which made the voice thin).
+    if a.engine == 'elevenlabs':
+        fx = 'loudnorm=I=-16:TP=-1.5:LRA=9'
+    else:
+        ratio = 2 ** (a.pitch / 12)
+        fx = (f'rubberband=pitch={ratio:.4f}:formant=shifted:pitchq=quality:transients=smooth:detector=soft:window=long,'
+              'equalizer=f=3200:t=q:w=1.2:g=2.5,equalizer=f=180:t=q:w=1:g=-2,'
+              'aecho=0.8:0.85:28:0.12,loudnorm=I=-16:TP=-1.5:LRA=9')
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(raw_voice), '-af', fx,
+                    '-ar', '44100', '-ac', '1', str(voice_fx)], check=True)
 
     # Cute background tune, ducked under SMILE's voice
     subprocess.run(['python3', '-I', str(ROOT / 'scripts' / 'make-bg-music.py'), f'{duration:.2f}', str(music)], check=True)
