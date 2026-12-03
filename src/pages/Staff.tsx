@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import { Check, LifeBuoy, ShieldCheck, Users } from 'lucide-react'
+import { Check, ShieldCheck, Users } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { STAFF_ROLES, type Staff } from '../lib/types'
 import { mapDisplayToAuthoritativeRole, normEmail, ROLE_ACCESS, type Session } from '../lib/auth'
 import { Icon } from '../components/Icon'
 import { Badge, Confirm, Empty, Field, Modal, PageHead, RowMenu, StatCard, useToast } from '../components/ui'
-import { fmtDate } from '../lib/utils'
 
 type Draft = Omit<Staff, 'id'> & { password?: string }
 const LABELS: Record<string, string> = {
@@ -18,9 +17,11 @@ const LABELS: Record<string, string> = {
   vaccinations: 'Vaccinations',
   botika: 'Rolling Botika & E-Pila',
   announcements: 'Announcements',
+  'smile-knowledge': 'Ask SMILE Knowledge',
   analytics: 'Analytics & Reports',
   staff: 'Staff & Roles',
   'sync-conflicts': 'Sync Conflicts',
+  'it-support': 'IT Support Requests',
   backup: 'Backup & Recovery',
 }
 
@@ -31,7 +32,6 @@ export default function StaffPage({ session }: { session: Session }) {
   const [deactivating, setDeactivating] = useState<Staff | null>(null)
   const [err, setErr] = useState('')
   const admins = data.staff.filter((s) => s.role === 'Administrator' && s.active)
-  const support = [...data.support].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 
   async function save() {
     if (!editing) return
@@ -61,7 +61,7 @@ export default function StaffPage({ session }: { session: Session }) {
     <div className="page">
       <PageHead
         title="Staff & Roles"
-        subtitle="Manage personnel accounts and support tickets."
+        subtitle="Manage MHO staff accounts and what each role can do."
         actions={
           !readOnly && (
             <button
@@ -79,7 +79,7 @@ export default function StaffPage({ session }: { session: Session }) {
         }
       />
 
-      <div className="stats stats-3">
+      <div className="stats stats-2">
         <StatCard
           icon={<Users size={24} />}
           label="Active MHO Staff"
@@ -87,12 +87,6 @@ export default function StaffPage({ session }: { session: Session }) {
           note={`${data.staff.length} on roster`}
         />
         <StatCard icon={<ShieldCheck size={24} />} label="Administrators" value={admins.length} note="Full RBAC authority" />
-        <StatCard
-          icon={<LifeBuoy size={24} />}
-          label="Open Support Tickets"
-          value={data.support.filter((s) => s.status === 'OPEN').length}
-          note="Resident IT inquiries"
-        />
       </div>
 
       <section className="table-card">
@@ -188,35 +182,6 @@ export default function StaffPage({ session }: { session: Session }) {
             </tbody>
           </table>
         </div>
-      </section>
-
-      <section className="card">
-        <div className="card-head">
-          <h3>
-            <LifeBuoy size={18} /> Resident IT Support Requests
-          </h3>
-        </div>
-        {support.length === 0 && <p className="muted small">No support requests pending.</p>}
-        {support.map((s) => (
-          <div key={s.id} className="req">
-            <span className="grow">
-              <b>{s.name}</b>{' '}
-              <span className="muted small">
-                {s.email} • {fmtDate(s.createdAt)}
-              </span>
-              <small>{s.message}</small>
-            </span>
-            <Badge status={s.status === 'OPEN' ? 'PENDING' : 'COMPLETED'} />
-            {!readOnly && s.status === 'OPEN' && (
-              <button
-                className="btn btn-outline sm"
-                onClick={() => update('support', s.id, { status: 'RESOLVED' }).then(() => toast('Support ticket resolved'))}
-              >
-                Resolve
-              </button>
-            )}
-          </div>
-        ))}
       </section>
 
       <Modal

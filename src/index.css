@@ -161,6 +161,7 @@ a { color: var(--brand); }
 /* ---------- Stats ---------- */
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
 .stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stats-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .stat { display: flex; gap: 24px; align-items: center; background: #fff; border: 0.5px solid var(--brand); border-radius: var(--radius); padding: 16px 24px 16px 36px; min-height: 110px; box-shadow: var(--shadow); text-align: left; width: 100%; color: var(--ink); }
 .stat-click { transition: transform .15s, box-shadow .15s; }
 .stat-click:hover { transform: translateY(-1px); box-shadow: 0 6px 10px rgba(0, 0, 0, .2); }
@@ -405,7 +406,7 @@ blockquote cite { display: block; margin-top: 10px; font-style: normal; font-wei
   .home-hero h1 { font-size: 38px; }
 }
 @media (max-width: 640px) {
-  .stats, .stats-3, .quotas { grid-template-columns: 1fr; gap: 14px; }
+  .stats, .stats-2, .stats-3, .quotas { grid-template-columns: 1fr; gap: 14px; }
   .stat { min-height: 90px; padding: 14px 20px; }
   .form-grid, .grid-2 { grid-template-columns: 1fr; }
   .toolbar { padding: 12px; }

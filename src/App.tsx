@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { BookOpenText, ClipboardPlus, GitCompare, Syringe, UserCog } from 'lucide-react'
+import { BookOpenText, ClipboardPlus, GitCompare, LifeBuoy, Syringe, UserCog } from 'lucide-react'
 import { Icon } from './components/Icon'
 import { DataProvider, useStore } from './lib/store'
 import { ToastProvider } from './components/ui'
@@ -17,6 +17,7 @@ import Inventory from './pages/Inventory'
 import Services from './pages/Services'
 import Dispensing from './pages/Dispensing'
 import SmileKnowledge from './pages/SmileKnowledge'
+import ItSupport from './pages/ItSupport'
 import Consultations from './pages/Consultations'
 import Vaccinations from './pages/Vaccinations'
 import Botika from './pages/Botika'
@@ -53,6 +54,7 @@ const STAFF_NAV: (NavItem & { perm: Permission })[] = [
   { id: 'analytics', label: 'Analytics & Reports', icon: 'analytics', short: 'Reports', perm: 'analytics' },
   { id: 'staff', label: 'Staff & Roles', icon: <UserCog size={22} strokeWidth={1.6} />, short: 'Staff', perm: 'staff' },
   { id: 'sync-conflicts', label: 'Sync Conflicts', icon: <GitCompare size={22} strokeWidth={1.6} />, short: 'Conflicts', perm: 'sync-conflicts' },
+  { id: 'it-support', label: 'IT Support Requests', icon: <LifeBuoy size={22} strokeWidth={1.6} />, short: 'Support', perm: 'it-support' },
 ]
 
 const STAFF_BOTTOM_ORDER = ['dashboard', 'residents', 'dispensing', 'inventory', 'consultations', 'botika']
@@ -272,6 +274,7 @@ function StaffApp({
     analytics: <Analytics session={session} />,
     staff: <StaffPage session={session} />,
     'sync-conflicts': <SyncConflicts />,
+    'it-support': <ItSupport />,
     preferences: <Preferences session={session} onSession={onSession} onLogout={onLogout} />,
   }
 

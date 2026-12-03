@@ -233,6 +233,7 @@ export type Permission =
   | 'analytics'
   | 'staff'
   | 'sync-conflicts'
+  | 'it-support'
   | 'backup'
 
 export const ROLE_ACCESS: Record<AuthoritativeRole, Permission[]> = {
@@ -251,6 +252,7 @@ export const ROLE_ACCESS: Record<AuthoritativeRole, Permission[]> = {
     'analytics',
     'staff',
     'sync-conflicts',
+    'it-support', // residents' help requests (only the Admin can read and resolve them)
     'backup',
   ],
   DOCTOR: [
