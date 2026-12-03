@@ -58,17 +58,31 @@ async function tryRefreshSession(): Promise<boolean> {
   return refreshInFlight
 }
 
-export async function apiRequest<T>(
-  path: string,
-  options: {
-    method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
-    body?: unknown
-    cacheKey?: string
-    cacheCollection?: string
-    cacheSensitive?: boolean
-    skipAuthRefresh?: boolean
-  } = {}
-): Promise<T> {
+type RequestOptions = {
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
+  body?: unknown
+  cacheKey?: string
+  cacheCollection?: string
+  cacheSensitive?: boolean
+  skipAuthRefresh?: boolean
+}
+
+/* Saves that are on their way to the server. When the connection is slow, people click Save/Publish again;
+ * an identical save that is still in flight is joined instead of being sent a second time. */
+const inFlightWrites = new Map<string, Promise<unknown>>()
+
+export function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const method = options.method || 'GET'
+  if (method === 'GET') return sendRequest<T>(path, options)
+  const key = `${method} ${path} ${options.body === undefined ? '' : JSON.stringify(options.body)}`
+  const pending = inFlightWrites.get(key)
+  if (pending) return pending as Promise<T>
+  const p = sendRequest<T>(path, options).finally(() => inFlightWrites.delete(key))
+  inFlightWrites.set(key, p)
+  return p
+}
+
+async function sendRequest<T>(path: string, options: RequestOptions): Promise<T> {
   const method = options.method || 'GET'
   const url = path.startsWith('http') ? path : `${API_BASE}${path.startsWith('/') ? path : '/' + path}`
 

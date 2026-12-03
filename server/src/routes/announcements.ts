@@ -48,6 +48,19 @@ announcementsRouter.post('/', requireAuth, requireRole('ADMIN'), async (req, res
   const d = parsed.data
   const pubDate = d.publishedDate || new Date().toISOString().slice(0, 10)
 
+  // Same announcement from the same person a moment ago (a repeat click or a retry after a slow connection
+  // showed an error): return the one already published instead of posting it and notifying residents twice.
+  const recent = await queryRows<RowDataPacket[]>(
+    `SELECT id FROM announcements
+     WHERE title = ? AND body = ? AND author_name = ? AND created_at > (NOW() - INTERVAL 10 MINUTE)
+     ORDER BY id DESC LIMIT 1`,
+    [d.title.trim(), d.body.trim(), req.user!.fullName]
+  )
+  if (recent.length > 0) {
+    res.status(200).json({ id: Number(recent[0].id), duplicate: true })
+    return
+  }
+
   const ins = await execSql(
     `INSERT INTO announcements
      (title, summary, body, category, barangay, image_url, cta_label, cta_route, is_pinned, published_date, author_name)

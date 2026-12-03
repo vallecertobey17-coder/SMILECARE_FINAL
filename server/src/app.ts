@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { CONFIG } from './config.js'
 import { optionalAuth } from './middleware/auth.js'
 import { telemetryMiddleware } from './middleware/telemetry.js'
+import { dedupeWrites } from './middleware/dedupeWrites.js'
 import { healthRouter } from './routes/health.js'
 import { authRouter } from './routes/auth.js'
 import { residentsRouter } from './routes/residents.js'
@@ -68,6 +69,8 @@ export function createApp() {
   // Attach optional req.user early so telemetryMiddleware records exact authenticated role
   app.use(optionalAuth)
   app.use(telemetryMiddleware)
+  // Ignore identical saves sent again while the first is still running (double clicks on a slow connection)
+  app.use(dedupeWrites)
 
   const isTest = CONFIG.nodeEnv === 'test'
   const authLimiter = rateLimit({

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Megaphone } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { KnowledgeBase } from '../components/KnowledgeBase'
@@ -17,6 +17,8 @@ export default function Announcements({ session }: { session: Session }) {
   const toast = useToast()
   const [cat, setCat] = useState('')
   const [editing, setEditing] = useState<{ id?: string; draft: Draft } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const saving = useRef(false)
   const [deleting, setDeleting] = useState<Announcement | null>(null)
   const [err, setErr] = useState('')
   const list = cat === 'KB' ? [] : [...data.announcements].filter((a) => !cat || a.category === cat).sort((a, b) => b.date.localeCompare(a.date))
@@ -33,9 +35,12 @@ export default function Announcements({ session }: { session: Session }) {
   }
 
   async function save() {
-    if (!editing) return
+    if (!editing || saving.current) return
     const d = editing.draft
     if (!d.title.trim() || !d.body.trim()) return setErr('Title and message are required.')
+    // Lock until the server answers, so extra clicks on a slow connection can't publish it twice
+    saving.current = true
+    setBusy(true)
     try {
       const row = { ...d, title: d.title.trim(), body: d.body.trim() }
       if (!row.barangay) delete row.barangay
@@ -45,6 +50,9 @@ export default function Announcements({ session }: { session: Session }) {
       setEditing(null)
     } catch (e: any) {
       setErr(e.message)
+    } finally {
+      saving.current = false
+      setBusy(false)
     }
   }
   const set = (k: keyof Draft, v: string) => setEditing((e) => (e ? { ...e, draft: { ...e.draft, [k]: v } } : e))
@@ -87,7 +95,7 @@ export default function Announcements({ session }: { session: Session }) {
       </div>
 
       <Modal open={!!editing} title={editing?.id ? 'Edit announcement' : 'New announcement'} subtitle="Residents see this in Announcements and their notifications" onClose={() => setEditing(null)}
-        footer={<><button className="btn btn-ghost" onClick={() => setEditing(null)}>Cancel</button><button className="btn btn-primary" onClick={save}>{editing?.id ? 'Save' : 'Publish'}</button></>}>
+        footer={<><button className="btn btn-ghost" onClick={() => setEditing(null)} disabled={busy}>Cancel</button><button className="btn btn-primary" onClick={save} disabled={busy} aria-busy={busy}>{busy ? (editing?.id ? 'Saving…' : 'Publishing…') : editing?.id ? 'Save' : 'Publish'}</button></>}>
         {editing && (
           <div className="form-grid">
             <Field label="Category">
