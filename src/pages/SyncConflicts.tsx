@@ -6,7 +6,7 @@ import type { SyncConflictRecord } from '../lib/types'
 import { Empty, Modal, PageHead, StatCard, useToast } from '../components/ui'
 import { fmtDate } from '../lib/utils'
 
-export default function SyncConflicts() {
+export default function SyncConflicts({ embedded }: { embedded?: boolean } = {}) {
   const { refreshAll } = useStore()
   const toast = useToast()
   const [items, setItems] = useState<SyncConflictRecord[]>([])
@@ -55,16 +55,25 @@ export default function SyncConflicts() {
     filterStatus === 'OPEN' ? items.filter((c) => c.status === 'OPEN') : filterStatus === 'RESOLVED' ? items.filter((c) => c.status !== 'OPEN') : items
 
   return (
-    <div className="page">
-      <PageHead
-        title="Sync Conflicts"
-        subtitle="Review and resolve offline device conflicts."
-        action={
-          <button type="button" className="btn btn-outline" onClick={loadConflicts}>
+    <div className={embedded ? 'stack' : 'page'}>
+      {embedded ? (
+        <div className="card-head" style={{ alignItems: 'center' }}>
+          <p className="muted small" style={{ margin: 0 }}>When two devices change the same record while offline, the differences wait here for review.</p>
+          <button type="button" className="btn btn-outline sm" onClick={loadConflicts}>
             <RefreshCw size={16} /> Refresh
           </button>
-        }
-      />
+        </div>
+      ) : (
+        <PageHead
+          title="Sync Conflicts"
+          subtitle="Review and resolve offline device conflicts."
+          action={
+            <button type="button" className="btn btn-outline" onClick={loadConflicts}>
+              <RefreshCw size={16} /> Refresh
+            </button>
+          }
+        />
+      )}
 
       <div className="stats stats-3">
         <StatCard

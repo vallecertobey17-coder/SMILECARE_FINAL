@@ -1906,3 +1906,18 @@ a.btn, a.btn:hover, a.btn:focus { text-decoration: none !important; }
 .health-line { margin: 0; font-weight: 600; }
 .health-bar { height: 10px; border-radius: 99px; background: #e2e8f0; overflow: hidden; }
 .health-bar > span { display: block; height: 100%; border-radius: 99px; background: var(--health-c); }
+.health-lower { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 16px; align-items: stretch; }
+@media (max-width: 900px) { .health-lower { grid-template-columns: 1fr; } }
+.activity-total { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.activity-total b { font-size: 1.6rem; }
+.activity-plot { position: relative; }
+.activity-plot svg { width: 100%; height: auto; display: block; }
+.activity-plot g:focus { outline: none; }
+.activity-tip { position: absolute; top: 0; transform: translateX(-50%); background: #0f3a55; color: #fff; padding: 6px 10px; border-radius: 10px; font-size: 0.8rem; display: flex; flex-direction: column; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 18px rgba(15, 58, 85, 0.25); }
+.color-key { gap: 14px; }
+.key-row { display: flex; gap: 12px; align-items: flex-start; }
+.key-row.health-good { --health-c: #1988c4; }
+.key-row.health-warn { --health-c: #eab308; }
+.key-row.health-crit { --health-c: #dc2626; }
+.key-row > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.tab-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px; border-radius: 99px; background: #1988c4; color: #fff; font-size: 0.72rem; font-weight: 700; }

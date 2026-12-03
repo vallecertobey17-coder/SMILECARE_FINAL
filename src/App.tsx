@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { BookOpenText, ClipboardPlus, GitCompare, LifeBuoy, Syringe, UserCog } from 'lucide-react'
+import { BookOpenText, ClipboardPlus, LifeBuoy, Syringe, UserCog } from 'lucide-react'
 import { Icon } from './components/Icon'
 import { DataProvider, useStore } from './lib/store'
 import { ToastProvider } from './components/ui'
@@ -17,14 +17,13 @@ import Inventory from './pages/Inventory'
 import Services from './pages/Services'
 import Dispensing from './pages/Dispensing'
 import SmileKnowledge from './pages/SmileKnowledge'
-import ItSupport from './pages/ItSupport'
+import SupportSync from './pages/SupportSync'
 import Consultations from './pages/Consultations'
 import Vaccinations from './pages/Vaccinations'
 import Botika from './pages/Botika'
 import Announcements from './pages/Announcements'
 import Analytics from './pages/Analytics'
 import StaffPage from './pages/Staff'
-import SyncConflicts from './pages/SyncConflicts'
 import Preferences from './pages/Preferences'
 import RHome from './pages/resident/RHome'
 import RSchedule from './pages/resident/RSchedule'
@@ -53,8 +52,7 @@ const STAFF_NAV: (NavItem & { perm: Permission })[] = [
   { id: 'smile-knowledge', label: 'Ask SMILE Knowledge', icon: <BookOpenText size={22} strokeWidth={1.6} />, short: 'SMILE', perm: 'smile-knowledge' },
   { id: 'analytics', label: 'Analytics & Reports', icon: 'analytics', short: 'Reports', perm: 'analytics' },
   { id: 'staff', label: 'Staff & Roles', icon: <UserCog size={22} strokeWidth={1.6} />, short: 'Staff', perm: 'staff' },
-  { id: 'sync-conflicts', label: 'Sync Conflicts', icon: <GitCompare size={22} strokeWidth={1.6} />, short: 'Conflicts', perm: 'sync-conflicts' },
-  { id: 'it-support', label: 'IT Support Requests', icon: <LifeBuoy size={22} strokeWidth={1.6} />, short: 'Support', perm: 'it-support' },
+  { id: 'it-support', label: 'IT Support & Sync', icon: <LifeBuoy size={22} strokeWidth={1.6} />, short: 'Support', perm: 'it-support' },
 ]
 
 const STAFF_BOTTOM_ORDER = ['dashboard', 'residents', 'dispensing', 'inventory', 'consultations', 'botika']
@@ -245,9 +243,10 @@ function StaffApp({
   onLogout: () => void
   onSession: (s: Session) => void
 }) {
-  const { conflictCount } = useStore()
+  const { conflictCount, data } = useStore()
+  const openSupport = data.support.filter((s) => s.status === 'OPEN').length
   const nav = STAFF_NAV.filter((n) => can(session, n.perm)).map((n) =>
-    n.id === 'sync-conflicts' ? { ...n, badge: conflictCount } : n
+    n.id === 'it-support' ? { ...n, badge: conflictCount + openSupport } : n
   )
   const bottom = [
     ...(STAFF_BOTTOM_ORDER.map((id) => nav.find((n) => n.id === id)).filter(Boolean) as NavItem[]),
@@ -256,7 +255,8 @@ function StaffApp({
   ]
 
   // Strict Route Guard: render explicit 403 AccessDenied screen if attempting unauthorized route
-  const navEntry = STAFF_NAV.find((n) => n.id === route)
+  const navRoute = route === 'sync-conflicts' ? 'it-support' : route // old link, now a tab of IT Support & Sync
+  const navEntry = STAFF_NAV.find((n) => n.id === navRoute)
   const isForbiddenStaffRoute =
     RESIDENT_ROUTES.has(route) || (route !== 'preferences' && route !== '' && (!navEntry || !can(session, navEntry.perm)))
 
@@ -273,14 +273,15 @@ function StaffApp({
     'smile-knowledge': <SmileKnowledge />,
     analytics: <Analytics session={session} />,
     staff: <StaffPage session={session} />,
-    'sync-conflicts': <SyncConflicts />,
-    'it-support': <ItSupport />,
+    // old Sync Conflicts links (e.g. in notifications) open the combined page on its Sync tab
+    'sync-conflicts': <SupportSync key="sync" initial="sync" />,
+    'it-support': <SupportSync key="support" />,
     preferences: <Preferences session={session} onSession={onSession} onLogout={onLogout} />,
   }
 
   return (
     <Layout
-      route={route}
+      route={navRoute}
       go={go}
       name={session.name}
       subtitle={session.title ? `${session.role} • ${session.title}` : session.role}

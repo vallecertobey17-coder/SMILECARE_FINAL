@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Activity, ChevronDown, ChevronUp, Cpu, Database, Gauge, RefreshCw, Server, ShieldCheck, Users, Zap } from 'lucide-react'
+import { Activity, AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Cpu, Database, Gauge, RefreshCw, Server, ShieldCheck, Users, XCircle, Zap } from 'lucide-react'
 import { apiRequest } from '../lib/api'
 import { StatCard } from './ui'
 
@@ -44,6 +44,7 @@ interface TrafficAnalyticsResponse {
   timeSeries: Array<{
     bucket_minute: string
     requests: number
+    people_requests?: number
     avg_rps: number
     status_2xx: number
     status_4xx: number
@@ -95,6 +96,113 @@ function HealthCard({ icon, title, level, verdict, line, sub, children }: {
       <p className="health-line">{line}</p>
       {sub && <p className="muted small">{sub}</p>}
       {children}
+    </section>
+  )
+}
+
+/* "How busy SMILECare has been": people's activity (pages opened and actions taken; automatic health checks
+ * left out), grouped into equal time slots and zero-filled so quiet periods show as gaps. One series, one hue. */
+type Slot = { start: Date; end: Date; count: number }
+function slotsFor(range: '1h' | '24h' | '7d', rows: { bucket_minute: string; requests: number; people_requests?: number }[]): Slot[] {
+  const now = new Date()
+  const [n, stepMs] = range === '1h' ? [12, 5 * 60_000] : range === '24h' ? [24, 3_600_000] : [7, 86_400_000]
+  let end: Date
+  if (range === '7d') { end = new Date(now); end.setHours(24, 0, 0, 0) }
+  else end = new Date(Math.ceil(now.getTime() / stepMs) * stepMs)
+  const slots: Slot[] = Array.from({ length: n }, (_, i) => {
+    const start = new Date(end.getTime() - (n - i) * stepMs)
+    return { start, end: new Date(start.getTime() + stepMs), count: 0 }
+  })
+  for (const r of rows) {
+    const t = new Date(String(r.bucket_minute).replace(' ', 'T') + 'Z').getTime()
+    const slot = slots.find((x) => t >= x.start.getTime() && t < x.end.getTime())
+    if (slot) slot.count += Number(r.people_requests ?? r.requests ?? 0)
+  }
+  return slots
+}
+const tm = (d: Date) => d.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })
+function slotName(range: '1h' | '24h' | '7d', s: Slot): string {
+  if (range === '7d') return s.start.toLocaleDateString('en-PH', { weekday: 'long', month: 'short', day: 'numeric' })
+  return `${tm(s.start)} – ${tm(s.end)}`
+}
+function tick(range: '1h' | '24h' | '7d', s: Slot): string {
+  if (range === '7d') return s.start.toLocaleDateString('en-PH', { weekday: 'short' })
+  if (range === '24h') return s.start.toLocaleTimeString('en-PH', { hour: 'numeric' })
+  return tm(s.start)
+}
+
+function ActivityChart({ range, rows }: { range: '1h' | '24h' | '7d'; rows: TrafficAnalyticsResponse['timeSeries'] }) {
+  const [hover, setHover] = useState<number | null>(null)
+  const slots = slotsFor(range, rows)
+  const max = Math.max(1, ...slots.map((s) => s.count))
+  // round the top of the scale up to a tidy number: 5, 10, 20, 50, 100, 200, 500 …
+  const mag = 10 ** Math.floor(Math.log10(Math.max(5, max)))
+  const nice = [1, 2, 5, 10].map((m) => m * mag).find((v) => v >= max) ?? 10 * mag
+  const total = slots.reduce((a, s) => a + s.count, 0)
+  const busiest = slots.reduce((a, s) => (s.count > a.count ? s : a), slots[0])
+  const W = 720, H = 220, L = 34, B = 26, T = 8
+  const cw = (W - L) / slots.length
+  const bw = Math.max(4, cw - 2) // 2px gap between bars
+  const y = (v: number) => T + (H - T - B) * (1 - v / nice)
+  const everyNth = range === '24h' ? 3 : range === '1h' ? 2 : 1
+  const bar = (x: number, top: number, w: number, base: number) => {
+    const r = Math.min(4, w / 2, base - top)
+    return `M${x},${base} V${top + r} Q${x},${top} ${x + r},${top} H${x + w - r} Q${x + w},${top} ${x + w},${top + r} V${base} Z`
+  }
+  return (
+    <section className="card stack activity-card">
+      <div className="card-head" style={{ alignItems: 'flex-start' }}>
+        <div>
+          <h4 style={{ margin: 0 }}>How busy SMILECare has been</h4>
+          <p className="muted small" style={{ margin: '4px 0 0' }}>
+            Pages opened and actions taken by people in {RANGE_WORDS[range]}. Automatic server checks are not counted.
+          </p>
+        </div>
+        <div className="activity-total">
+          <b>{total.toLocaleString()}</b>
+          <span className="muted small">{total === 1 ? 'action' : 'actions'}</span>
+        </div>
+      </div>
+      <div className="activity-plot">
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Activity in ${RANGE_WORDS[range]}, busiest ${slotName(range, busiest)}`} onMouseLeave={() => setHover(null)}>
+          {[0, 0.5, 1].map((f) => (
+            <g key={f}>
+              <line x1={L} x2={W} y1={y(nice * f)} y2={y(nice * f)} stroke="#e2e8f0" strokeWidth="1" />
+              <text x={L - 6} y={y(nice * f) + 4} textAnchor="end" fontSize="11" fill="#64748b">{Math.round(nice * f)}</text>
+            </g>
+          ))}
+          {slots.map((s, i) => {
+            const x = L + i * cw + (cw - bw) / 2
+            return (
+              <g key={i} onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} tabIndex={0} aria-label={`${slotName(range, s)}: ${s.count} actions`}>
+                <rect x={L + i * cw} y={T} width={cw} height={H - T - B} fill="transparent" />
+                {s.count > 0 && <path d={bar(x, y(s.count), bw, y(0))} fill={hover === null || hover === i ? '#1988c4' : '#8cc7e6'} />}
+                {i % everyNth === 0 && <text x={L + i * cw + cw / 2} y={H - 8} textAnchor="middle" fontSize="11" fill="#64748b">{tick(range, s)}</text>}
+              </g>
+            )
+          })}
+        </svg>
+        {hover !== null && (
+          <div className="activity-tip" style={{ left: `${((L + hover * cw + cw / 2) / W) * 100}%` }}>
+            <b>{slots[hover].count} {slots[hover].count === 1 ? 'action' : 'actions'}</b>
+            <span>{slotName(range, slots[hover])}</span>
+          </div>
+        )}
+      </div>
+      <p className="muted small" style={{ margin: 0 }}>
+        {total === 0 ? 'No one has used the app in this period yet.' : <>Busiest: <b>{slotName(range, busiest)}</b> with {busiest.count} {busiest.count === 1 ? 'action' : 'actions'}.</>}
+      </p>
+    </section>
+  )
+}
+
+function ColorKey() {
+  return (
+    <section className="card stack color-key">
+      <h4 style={{ margin: 0 }}>What the colors mean</h4>
+      <div className="key-row health-good"><span className="health-ic"><CheckCircle2 size={18} /></span><span><b>Blue: all good</b><small className="muted">Nothing to do.</small></span></div>
+      <div className="key-row health-warn"><span className="health-ic"><AlertTriangle size={18} /></span><span><b>Yellow: needs attention</b><small className="muted">Working, but slower or busier than usual. Keep an eye on it.</small></span></div>
+      <div className="key-row health-crit"><span className="health-ic"><XCircle size={18} /></span><span><b>Red: problem</b><small className="muted">Residents may be affected. Contact MHO IT.</small></span></div>
     </section>
   )
 }
@@ -232,6 +340,11 @@ export function TrafficAnalyticsTab() {
           )}
           {cap > 0 && <p className="muted small">{usedPct}% of the tested limit is in use{rh.testedCapacity?.testedOn ? ` (tested ${rh.testedCapacity.testedOn})` : ''}.</p>}
         </HealthCard>
+      </div>
+
+      <div className="health-lower">
+        <ActivityChart range={range} rows={timeSeries} />
+        <ColorKey />
       </div>
 
       <button type="button" className="btn btn-ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => setShowTech((v) => !v)} aria-expanded={showTech}>

@@ -5,7 +5,7 @@ import { Badge, Empty, PageHead, StatCard, useToast } from '../components/ui'
 import { fmtDate } from '../lib/utils'
 
 /** Help requests residents send from the Help page (account, sign-in, app problems). Admin only. */
-export default function ItSupport() {
+export default function ItSupport({ embedded }: { embedded?: boolean } = {}) {
   const { data, update, readOnly } = useStore()
   const toast = useToast()
   const [show, setShow] = useState<'OPEN' | 'RESOLVED' | ''>('OPEN')
@@ -28,8 +28,12 @@ export default function ItSupport() {
   }
 
   return (
-    <div className="page">
-      <PageHead title="IT Support Requests" subtitle="Help requests residents send from the Help page. Mark each one resolved once it's handled." />
+    <div className={embedded ? 'stack' : 'page'}>
+      {embedded ? (
+        <p className="muted small" style={{ margin: 0 }}>Help requests residents send from the Help page. Mark each one resolved once it's handled.</p>
+      ) : (
+        <PageHead title="IT Support Requests" subtitle="Help requests residents send from the Help page. Mark each one resolved once it's handled." />
+      )}
 
       <div className="stats stats-2">
         <StatCard icon={<LifeBuoy size={24} />} label="Open requests" value={open} note="Waiting for MHO IT" />

@@ -25,6 +25,8 @@ adminRouter.get('/analytics/traffic', async (req, res) => {
     queryRows<RowDataPacket[]>(
       `SELECT bucket_minute,
               SUM(request_count) AS requests,
+              -- activity from people, leaving out automatic health checks and metric scrapes
+              SUM(CASE WHEN route_template LIKE '/api/v1/health%' OR route_template LIKE '/api/v1/metrics%' THEN 0 ELSE request_count END) AS people_requests,
               ROUND(SUM(request_count) / 60, 3) AS avg_rps,
               SUM(status_2xx) AS status_2xx,
               SUM(status_4xx) AS status_4xx,
