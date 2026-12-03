@@ -144,6 +144,8 @@ export interface DispenseItem {
   medicineId: string
   label: string
   qty: number
+  /** On a resident's medicine request: how many the pharmacist approved (unset = not reviewed yet). */
+  approvedQty?: number
   batchNumber?: string
   expiryDate?: string
 }

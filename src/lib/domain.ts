@@ -6,6 +6,15 @@ type Data = { [K in keyof Collections]: Collections[K][] }
 
 export const medLabel = (m: Medicine) => `${m.name} (${m.strength})`
 
+/** A resident medicine request line: "Losartan 50mg × 30" before review, "… 20 of 30 approved" after. */
+export const requestLine = (m: { label: string; qty: number; approvedQty?: number }) =>
+  typeof m.approvedQty === 'number'
+    ? m.approvedQty === 0
+      ? `${m.label}: not approved (asked ${m.qty})`
+      : `${m.label} × ${m.approvedQty}${m.approvedQty < m.qty ? ` (asked ${m.qty})` : ''}`
+    : `${m.label} × ${m.qty}`
+export const medsReviewed = (meds?: { approvedQty?: number }[]) => !!meds?.length && meds.every((m) => typeof m.approvedQty === 'number')
+
 /** Stock available for a medicine at a source ('central' or a unit id). */
 export function stockAt(data: Data, medicineId: string, source: string): number {
   if (source === 'central') return data.medicines.find((m) => m.id === medicineId)?.stock ?? 0

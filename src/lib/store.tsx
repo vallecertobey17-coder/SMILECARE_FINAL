@@ -1182,6 +1182,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
               status: p.status,
               doctorName: p.doctor,
               notes: p.notes,
+              approvedMedicines: Array.isArray(p.medicines)
+                ? (p.medicines as { medicineId: string; approvedQty?: number }[])
+                    .filter((m) => typeof m.approvedQty === 'number')
+                    .map((m) => ({ medicineId: Number(m.medicineId), approvedQty: m.approvedQty }))
+                : undefined,
             },
           })
           await refreshAll()
@@ -1411,8 +1416,13 @@ function mapVaccinations(rows: Record<string, unknown>[], fallbackName = 'Reside
 
 function mapAppointments(rows: Record<string, unknown>[]): Appointment[] {
   return rows.map((a) => {
-    const medsRaw = Array.isArray(a.requestedMedicines) ? (a.requestedMedicines as { medicineId: number; label: string; qty: number }[]) : []
-    const meds = medsRaw.map((m) => ({ medicineId: String(m.medicineId), label: m.label, qty: Number(m.qty) }))
+    const medsRaw = Array.isArray(a.requestedMedicines) ? (a.requestedMedicines as { medicineId: number; label: string; qty: number; approvedQty?: number }[]) : []
+    const meds = medsRaw.map((m) => ({
+      medicineId: String(m.medicineId),
+      label: m.label,
+      qty: Number(m.qty),
+      ...(typeof m.approvedQty === 'number' ? { approvedQty: m.approvedQty } : {}),
+    }))
     return {
       id: String(a.id),
       numericId: Number(a.id),

@@ -21,13 +21,17 @@ import { QrScannerModal } from '../components/QrScannerModal'
 import { StockLedgerPanel } from '../components/StockLedgerPanel'
 import { Badge, Empty, Field, Modal, PageHead, Pager, StatCard, Toolbar, usePaged, useToast } from '../components/ui'
 import { fmtDate, fmtNum, isoDate } from '../lib/utils'
-import { medLabel, sourceName } from '../lib/domain'
+import { medLabel, medsReviewed, requestLine, sourceName } from '../lib/domain'
+import { MedicineApproval } from '../components/MedicineApproval'
+import type { Appointment } from '../lib/types'
 import { verifySignedOrPlainQrPayload } from '../lib/qrVerifyClient'
 
 export default function Dispensing({ session }: { session: Session }) {
   const store = useStore()
-  const { data, update, dispenseFefo } = store
+  const { data, dispenseFefo } = store
   const canDispense = canAct(session, 'dispense-medicine')
+  const canApprove = canAct(session, 'approve-medicine-request')
+  const [approving, setApproving] = useState<Appointment | null>(null)
   const toast = useToast()
 
   const [tab, setTab] = useState<'van' | 'records' | 'ledger'>(canDispense ? 'van' : 'records')
@@ -315,31 +319,29 @@ export default function Dispensing({ session }: { session: Session }) {
                     <div key={a.id} className="info-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
                       <div>
                         <b>{a.residentName}</b> <span className="muted small">({a.ref})</span>
-                        <div className="muted small">{a.medicines?.map((m) => `${m.label} × ${m.qty}`).join(', ')}</div>
+                        <div className="muted small">{a.medicines?.map(requestLine).join(', ')}</div>
+                        {!medsReviewed(a.medicines) && <div className="small" style={{ fontWeight: 600 }}>Waiting for the pharmacist to set quantities</div>}
                       </div>
                       <div className="btn-row">
+                        {canApprove && (
+                          <button type="button" className={`btn sm ${medsReviewed(a.medicines) ? 'btn-outline' : 'btn-primary'}`} onClick={() => setApproving(a)}>
+                            {medsReviewed(a.medicines) ? 'Change quantities' : 'Approve quantities'}
+                          </button>
+                        )}
                         <button
                           type="button"
-                          className="btn btn-primary sm"
+                          className="btn btn-outline sm"
+                          disabled={!medsReviewed(a.medicines)}
+                          title={medsReviewed(a.medicines) ? undefined : 'Approve the quantities first'}
                           onClick={() => {
                             const r = data.residents.find((x) => x.id === a.residentId)
                             if (r) setResidentQ(r.healthId)
-                            if (a.medicines?.length) {
-                              setItems(a.medicines.map((m) => ({ medicineId: m.medicineId, qty: String(m.qty) })))
-                            }
+                            const approved = (a.medicines ?? []).filter((m) => (m.approvedQty ?? 0) > 0)
+                            if (approved.length) setItems(approved.map((m) => ({ medicineId: m.medicineId, qty: String(m.approvedQty) })))
                           }}
                         >
                           Load into FEFO Form
                         </button>
-                        {a.status === 'PENDING' && (
-                          <button
-                            type="button"
-                            className="btn btn-outline sm"
-                            onClick={() => update('appointments', a.id, { status: 'CONFIRMED' }).then(() => toast('Request confirmed'))}
-                          >
-                            Confirm
-                          </button>
-                        )}
                       </div>
                     </div>
                   ))}
@@ -621,6 +623,7 @@ export default function Dispensing({ session }: { session: Session }) {
         </>
       )}
 
+      <MedicineApproval appt={approving} onClose={() => setApproving(null)} />
       <QrScannerModal
         open={qrModalOpen}
         onClose={() => setQrModalOpen(false)}

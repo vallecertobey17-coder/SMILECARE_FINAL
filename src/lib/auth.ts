@@ -301,6 +301,7 @@ export type Action =
   | 'dispense-medicine'     // FEFO Dispense
   | 'manage-services'       // Schedule/Appointments CRUD
   | 'manage-botika-queue'   // E-Pila Call Next / Unit Controls
+  | 'approve-medicine-request' // Decide how much of a resident's medicine request is given
 
 export const ROLE_ACTIONS: Record<AuthoritativeRole, Action[]> = {
   RESIDENT: [],
@@ -317,6 +318,7 @@ export const ROLE_ACTIONS: Record<AuthoritativeRole, Action[]> = {
     'dispense-medicine',
     'manage-services',
     'manage-botika-queue',
+    'approve-medicine-request',
   ],
   DOCTOR: [
     'record-consultation',
@@ -331,6 +333,7 @@ export const ROLE_ACTIONS: Record<AuthoritativeRole, Action[]> = {
     'adjust-inventory',
     'dispense-medicine',
     'manage-botika-queue',
+    'approve-medicine-request',
   ],
   ROLLING_BOTIKA_STAFF: [
     'register-walkin',

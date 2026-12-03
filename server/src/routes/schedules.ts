@@ -466,10 +466,57 @@ schedulesRouter.patch('/appointments/:id', requireAuth, async (req, res) => {
     status: z.enum(['PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'NO_SHOW']).optional(),
     doctorName: z.string().max(160).nullable().optional(),
     notes: z.string().max(500).nullable().optional(),
+    // Pharmacist decides how much of each requested medicine the resident may get (0 = not approved).
+    approvedMedicines: z
+      .array(z.object({ medicineId: z.coerce.number().int().positive(), approvedQty: z.coerce.number().int().min(0).max(1000) }))
+      .max(30)
+      .optional(),
   })
   const parsed = schema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid appointment update.' })
+    return
+  }
+
+  type ReqMed = { medicineId: number; label: string; qty: number; approvedQty?: number }
+  const rawMeds = appt.requested_medicines_json
+  const requested: ReqMed[] = (typeof rawMeds === 'string' ? JSON.parse(rawMeds) : rawMeds) || []
+  let medsJson: string | null = null
+  let approvedTotal = 0
+
+  if (parsed.data.approvedMedicines) {
+    if (req.user!.role !== 'PHARMACIST' && req.user!.role !== 'ADMIN') {
+      res.status(403).json({ error: 'FORBIDDEN_ROLE', message: 'Only the pharmacist can approve medicine quantities.' })
+      return
+    }
+    if (requested.length === 0) {
+      res.status(400).json({ error: 'NO_MEDICINES', message: 'This request has no medicines to approve.' })
+      return
+    }
+    const byId = new Map(parsed.data.approvedMedicines.map((m) => [m.medicineId, m.approvedQty]))
+    for (const m of requested) {
+      const q = byId.get(Number(m.medicineId))
+      if (q === undefined) {
+        res.status(400).json({ error: 'APPROVAL_INCOMPLETE', message: `Set an approved quantity for ${m.label}.` })
+        return
+      }
+      if (q > Number(m.qty)) {
+        res.status(400).json({ error: 'APPROVAL_EXCEEDS_REQUEST', message: `${m.label}: approved quantity cannot be more than the ${m.qty} requested.` })
+        return
+      }
+      approvedTotal += q
+    }
+    medsJson = JSON.stringify(requested.map((m) => ({ ...m, approvedQty: byId.get(Number(m.medicineId)) })))
+  }
+
+  // A medicine-only request is confirmed only once the pharmacist has set the quantities.
+  const medsApproved = requested.length > 0 && requested.every((m) => typeof m.approvedQty === 'number')
+  if (parsed.data.status === 'CONFIRMED' && requested.length > 0 && !appt.schedule_id && !medsJson && !medsApproved) {
+    res.status(400).json({ error: 'APPROVAL_REQUIRED', message: 'Set the approved medicine quantities before confirming this request.' })
+    return
+  }
+  if (medsJson && approvedTotal === 0 && parsed.data.status === 'CONFIRMED') {
+    res.status(400).json({ error: 'NOTHING_APPROVED', message: 'No medicine was approved. Cancel the request instead.' })
     return
   }
 
@@ -478,12 +525,23 @@ schedulesRouter.patch('/appointments/:id', requireAuth, async (req, res) => {
      SET status = COALESCE(?, status),
          doctor_name = COALESCE(?, doctor_name),
          notes = COALESCE(?, notes),
+         requested_medicines_json = COALESCE(?, requested_medicines_json),
          row_version = row_version + 1
      WHERE id = ?`,
-    [parsed.data.status ?? null, parsed.data.doctorName ?? null, parsed.data.notes ?? null, apptId]
+    [parsed.data.status ?? null, parsed.data.doctorName ?? null, parsed.data.notes ?? null, medsJson, apptId]
   )
 
-  if (appt.resident_user_id && parsed.data.status) {
+  if (appt.resident_user_id && medsJson) {
+    const approvedList = JSON.parse(medsJson) as ReqMed[]
+    await notificationService.dispatch({
+      userId: Number(appt.resident_user_id),
+      category: 'APPOINTMENT',
+      title: `Medicine request reviewed: ${appt.appt_ref}`,
+      body: `The pharmacist reviewed your request: ${approvedList.map((m) => (m.approvedQty ? `${m.label} × ${m.approvedQty}${Number(m.approvedQty) < Number(m.qty) ? ` (asked ${m.qty})` : ''}` : `${m.label} not approved`)).join(', ')}. Pickup at ${appt.location}.`,
+      actionUrl: '/#my-booking',
+      smsPhone: appt.contact_number ? String(appt.contact_number) : null,
+    })
+  } else if (appt.resident_user_id && parsed.data.status) {
     await notificationService.dispatch({
       userId: Number(appt.resident_user_id),
       category: 'APPOINTMENT',

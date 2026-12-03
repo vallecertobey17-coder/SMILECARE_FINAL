@@ -5,7 +5,7 @@ import { useResident } from './context'
 import { Icon } from '../../components/Icon'
 import { Confirm, Empty, useToast } from '../../components/ui'
 import { fmtDate, fmtTime, isoDate, medicineStatus } from '../../lib/utils'
-import { medLabel } from '../../lib/domain'
+import { medLabel, medsReviewed, requestLine } from '../../lib/domain'
 import { CUTOFF_MIN, PRIORITIES, cutoffReached, nextNumber, positionOf, serviceOf, servingTicket, waitingList } from '../../lib/epila'
 import { VerificationBanner } from './shared'
 import type { Appointment, PriorityType, Service, Ticket } from '../../lib/types'
@@ -346,7 +346,7 @@ function BookFlow() {
             Reference <b>{doneRef.ref}</b> • {fmtDate(doneRef.date)}
             {doneRef.time ? ` • ${doneRef.time}` : ''} • {doneRef.location}
           </p>
-          {doneRef.status === 'PENDING' && <p className="muted small">The pharmacist will confirm your medicine order. You'll see the update here and in your notifications.</p>}
+          {doneRef.status === 'PENDING' && <p className="muted small">The pharmacist will review your medicine order and decide how much of each medicine you can get, for your safety. You'll see the approved amounts here and in your notifications.</p>}
           <div className="btn-row center">
             <button className="btn btn-primary" onClick={reset}>
               Make another request
@@ -370,7 +370,7 @@ function BookFlow() {
                   {a.ref} • {fmtDate(a.date)}
                   {a.time ? ` • ${a.time}` : ''} • {a.location}
                 </small>
-                {a.medicines && <small>{a.medicines.map((m) => `${m.label} × ${m.qty}`).join(', ')}</small>}
+                {a.medicines && <small>{a.medicines.map(requestLine).join(', ')}{a.status === 'PENDING' && !medsReviewed(a.medicines) ? ' • waiting for the pharmacist' : ''}</small>}
               </span>
               <span className={`pill ${a.status === 'CONFIRMED' || a.status === 'COMPLETED' ? 'pill-ok' : a.status === 'PENDING' ? 'pill-wait' : 'pill-no'}`}>{a.status}</span>
               {(a.status === 'PENDING' || a.status === 'CONFIRMED') && a.date >= today && (

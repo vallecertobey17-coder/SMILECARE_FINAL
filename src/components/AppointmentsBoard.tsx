@@ -3,7 +3,7 @@ import { useStore } from '../lib/store'
 import type { Appointment, AppointmentStatus } from '../lib/types'
 import { Badge, Empty, Field, RowMenu, useToast } from './ui'
 import { fmtDate, isoDate } from '../lib/utils'
-import { nowServing } from '../lib/domain'
+import { medsReviewed, requestLine, nowServing } from '../lib/domain'
 
 /**
  * DFD 2.0 Schedule Appointment → Municipal Health Office Staff:
@@ -92,7 +92,7 @@ export function AppointmentsBoard({ doctor, compact }: { doctor?: string; compac
                 <tr key={a.id}>
                   <td>{fmtDate(a.date)}<div className="muted small">{a.time ?? 'Pickup'} • {a.location}</div></td>
                   <td><b>{a.residentName}</b><div className="muted small">{a.ref}{a.barangay ? ` • Brgy. ${a.barangay}` : ''}</div></td>
-                  <td>{a.serviceName ?? 'Medicine request'}{a.medicines && <div className="muted small">{a.medicines.map((m) => `${m.label} × ${m.qty}`).join(', ')}</div>}{a.notes && <div className="muted small">Note: {a.notes}</div>}</td>
+                  <td>{a.serviceName ?? 'Medicine request'}{a.medicines && <div className="muted small">{a.medicines.map(requestLine).join(', ')}{!medsReviewed(a.medicines) && ' • awaiting pharmacist'}</div>}{a.notes && <div className="muted small">Note: {a.notes}</div>}</td>
                   <td>
                     {!readOnly && !doctor && a.kind !== 'medicine' ? (
                       <Field label="">
@@ -107,7 +107,8 @@ export function AppointmentsBoard({ doctor, compact }: { doctor?: string; compac
                   {!readOnly && (
                     <td className="right">
                       <RowMenu label={`Actions for ${a.ref}`} items={[
-                        { label: 'Confirm', onClick: () => setSt(a, 'CONFIRMED'), hidden: a.status !== 'PENDING' },
+                        // medicine-only requests are confirmed by the pharmacist when they set the quantities (Medicine Dispensing)
+                        { label: 'Confirm', onClick: () => setSt(a, 'CONFIRMED'), hidden: a.status !== 'PENDING' || (a.kind === 'medicine' && !medsReviewed(a.medicines)) },
                         { label: 'Mark completed', onClick: () => setSt(a, 'COMPLETED'), hidden: a.status !== 'CONFIRMED' },
                         { label: 'Cancel', onClick: () => setSt(a, 'CANCELLED'), danger: true, hidden: a.status === 'CANCELLED' || a.status === 'COMPLETED' },
                       ]} />
