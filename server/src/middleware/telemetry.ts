@@ -1,9 +1,11 @@
 import os from 'node:os'
+import { createHash } from 'node:crypto'
 import { monitorEventLoopDelay } from 'node:perf_hooks'
 import type { Request, Response, NextFunction } from 'express'
 import type { RowDataPacket } from 'mysql2/promise'
 import { execSql, getPoolStats, queryRows } from '../db.js'
 import { cacheService } from '../services/cacheService.js'
+import { CONFIG } from '../config.js'
 
 const loopHistogram = monitorEventLoopDelay({ resolution: 10 })
 loopHistogram.enable()
@@ -23,6 +25,21 @@ interface BucketAccumulator {
 
 const pendingBuckets = new Map<string, BucketAccumulator>()
 const recentTimestampsMs: number[] = [] // rolling 60s window for instantaneous RPS
+
+/* "People using SMILECare now": anyone who made a request in the last 5 minutes. Kept in memory only.
+ * Signed-in users are keyed by user id; guests by a one-way hash of IP + browser (never stored).
+ * Automatic health checks and metric scrapes are not people, so they are left out. */
+const ONLINE_WINDOW_MS = 5 * 60_000
+const onlineUsers = new Map<string, number>()
+const onlineGuests = new Map<string, number>()
+let peakOnline = { count: 0, at: '' }
+const NOT_PEOPLE = /^\/api\/v1\/(health|metrics)\b/
+
+function pruneOnline(nowMs: number) {
+  for (const m of [onlineUsers, onlineGuests]) {
+    for (const [k, t] of m) if (t < nowMs - ONLINE_WINDOW_MS) m.delete(k)
+  }
+}
 
 let totalRequestsCounter = 0
 let totalErrors5xxCounter = 0
@@ -70,6 +87,15 @@ export function telemetryMiddleware(req: Request, res: Response, next: NextFunct
     const method = req.method.toUpperCase()
     const role = req.user?.role || 'ANONYMOUS'
     const key = `${bucketMinute}|${routeTemplate}|${method}|${role}`
+
+    if (!NOT_PEOPLE.test(routeTemplate)) {
+      const t = Date.now()
+      if (req.user?.id) onlineUsers.set(String(req.user.id), t)
+      else onlineGuests.set(createHash('sha256').update(`${req.ip}|${req.headers['user-agent'] ?? ''}`).digest('hex').slice(0, 16), t)
+      pruneOnline(t)
+      const now = onlineUsers.size + onlineGuests.size
+      if (now > peakOnline.count) peakOnline = { count: now, at: new Date(t).toISOString() }
+    }
 
     totalRequestsCounter++
     if (res.statusCode >= 500) totalErrors5xxCounter++
@@ -173,6 +199,7 @@ export function stopTelemetryScheduler() {
 export async function getSystemRuntimeHealth() {
   const nowMs = Date.now()
   const last10s = recentTimestampsMs.filter((t) => t >= nowMs - 10_000).length
+  pruneOnline(nowMs)
   const last60s = recentTimestampsMs.filter((t) => t >= nowMs - 60_000).length
   const mem = process.memoryUsage()
   const poolStats = getPoolStats()
@@ -194,6 +221,9 @@ export async function getSystemRuntimeHealth() {
     cpuCount: os.cpus().length,
     uptimeSeconds: Math.floor(process.uptime()),
     activeSessions: Number(sessionRows[0]?.cnt ?? 0),
+    peopleOnline: { signedIn: onlineUsers.size, guests: onlineGuests.size, windowMinutes: ONLINE_WINDOW_MS / 60_000, peak: peakOnline.count, peakAt: peakOnline.at },
+    // Result of the last load test against this server (see loadtests/). 0 = not measured yet.
+    testedCapacity: { users: CONFIG.capacity.testedUsers, testedOn: CONFIG.capacity.testedOn },
     mysqlPool: poolStats,
     cache: {
       backend: cacheService.backend,

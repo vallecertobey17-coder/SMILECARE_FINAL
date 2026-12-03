@@ -79,6 +79,11 @@ export const CONFIG = {
     privateKey: process.env.VAPID_PRIVATE_KEY || fallbackVapid!.privateKey,
   },
 
+  // How many people at once the server handled in its last load test (loadtests/smilecare-load.js)
+  capacity: {
+    testedUsers: Number(process.env.CAPACITY_TESTED_USERS || 0),
+    testedOn: process.env.CAPACITY_TESTED_ON || '',
+  },
   anthropic: {
     apiKey: process.env.ANTHROPIC_API_KEY || '',
     model: process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5',

@@ -1892,3 +1892,16 @@ a.btn, a.btn:hover, a.btn:focus { text-decoration: none !important; }
   .lp-video-frame { border-radius: 18px; }
   .lp-video-head p { font-size: 13.5px; padding: 0 8px; }
 }
+
+/* System Health: plain-language cards for the MHO admin */
+.health-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.health-card { border-top: 5px solid var(--health-c, #16a34a); gap: 6px; }
+.health-card.health-good { --health-c: #16a34a; }
+.health-card.health-warn { --health-c: #d97706; }
+.health-card.health-crit { --health-c: #dc2626; }
+.health-head { display: flex; align-items: center; gap: 10px; }
+.health-ic { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; color: var(--health-c); background: color-mix(in srgb, var(--health-c) 12%, white); }
+.health-verdict { font-size: 1.7rem; font-weight: 800; color: var(--health-c); line-height: 1.15; }
+.health-line { margin: 0; font-weight: 600; }
+.health-bar { height: 10px; border-radius: 99px; background: #e2e8f0; overflow: hidden; }
+.health-bar > span { display: block; height: 100%; border-radius: 99px; background: var(--health-c); }
